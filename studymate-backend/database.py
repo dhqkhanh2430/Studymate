@@ -1,0 +1,67 @@
+import os
+from datetime import datetime, timezone
+
+from dotenv import load_dotenv
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pymongo import MongoClient
+
+
+load_dotenv()
+
+MONGO_URI = os.getenv("MONGO_URI")
+DB_NAME = os.getenv("DB_NAME", "StudyMate_DB")
+TOKEN_EXPIRE_DAYS = int(os.getenv("TOKEN_EXPIRE_DAYS", "7"))
+
+if not MONGO_URI:
+    raise RuntimeError("MONGO_URI is missing! Create a .env file first.")
+
+client = MongoClient(MONGO_URI)
+db = client[DB_NAME]
+
+users_col = db["users"]
+tokens_col = db["session_tokens"]
+streaks_col = db["streaks"]
+prefs_col = db["reminder_preferences"]
+badges_col = db["badges"]
+subjects_col = db["subjects"]
+tasks_col = db["tasks"]
+
+#Enforce uniqueness at the database level
+users_col.create_index("email", unique=True)
+users_col.create_index("username", unique=True)
+users_col.create_index("userId", unique=True)
+tokens_col.create_index("token", unique=True)
+streaks_col.create_index("userId", unique=True)
+subjects_col.create_index("subjectId", unique=True)
+tasks_col.create_index("taskId", unique=True)
+tasks_col.create_index([("userId", 1), ("subjectId", 1)])
+
+security = HTTPBearer()
+
+
+def get_current_user_id(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> str:
+    token_str = credentials.credentials.strip()
+    if not token_str:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Empty session token",
+        )
+
+    session = tokens_col.find_one({"token": token_str})
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        )
+
+    if datetime.now(timezone.utc) > datetime.fromisoformat(session["expiresAt"]):
+        tokens_col.delete_one({"token": token_str})
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token expired",
+        )
+
+    return session["userId"]
