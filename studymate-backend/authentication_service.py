@@ -1,23 +1,22 @@
-import os
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr, Field
-from pymongo import MongoClient
-
-load_dotenv()
-
-MONGO_URI = os.getenv("MONGO_URI")
-DB_NAME = os.getenv("DB_NAME", "StudyMate_DB")
-TOKEN_EXPIRE_DAYS = int(os.getenv("TOKEN_EXPIRE_DAYS", "7"))
-
-if not MONGO_URI:
-    raise RuntimeError("MONGO_URI is missing! Create a .env file first.")
+from database import (
+    DB_NAME,
+    TOKEN_EXPIRE_DAYS,
+    badges_col,
+    client,
+    prefs_col,
+    streaks_col,
+    tokens_col,
+    users_col,
+)
+from routers.subjects import router as subjects_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -29,24 +28,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-client = MongoClient(MONGO_URI)
-db = client[DB_NAME]
-
-users_col = db["users"]
-tokens_col = db["session_tokens"]
-streaks_col = db["streaks"]
-prefs_col = db["reminder_preferences"]
-badges_col = db["badges"]
-
-#Enforce uniqueness at the database level
-users_col.create_index("email", unique=True)
-users_col.create_index("username", unique=True)
-users_col.create_index("userId", unique=True)
-tokens_col.create_index("token", unique=True)
-streaks_col.create_index("userId", unique=True)
-
+app.include_router(subjects_router)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 #Request schemas
 class RegisterRequest(BaseModel):
