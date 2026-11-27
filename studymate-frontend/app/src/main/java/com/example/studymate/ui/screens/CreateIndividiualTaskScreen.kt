@@ -1,40 +1,19 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,13 +25,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.R
+import com.example.studymate.data.SubjectApiClient
+import com.example.studymate.data.SubjectDto
+import com.example.studymate.data.TaskApiClient
 import com.example.studymate.ui.theme.StudyMateTheme
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
 fun CreateTaskSubjectScreen(
     modifier: Modifier = Modifier,
+    authToken: String = "",
     onBackClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
+    onTaskCreated: () -> Unit = {},
     onCreateTaskClick: (
         taskName: String,
         subject: String,
@@ -60,15 +46,79 @@ fun CreateTaskSubjectScreen(
         time: String,
         priority: String,
         notes: String,
-    ) -> Unit = { _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _ -> }
 ) {
-    var taskName by remember { mutableStateOf("Review presentation slides") }
+    BackHandler {
+        onBackClick()
+    }
+
+    val scope = rememberCoroutineScope()
+    var taskName by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var selectedSubject by remember { mutableStateOf("History") }
-    var dueDate by remember { mutableStateOf("Jun 28, 2025") }
+    var subjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
+    var selectedSubject by remember { mutableStateOf<SubjectDto?>(null) }
+    var dueDate by remember { mutableStateOf(LocalDate.now().toString()) }
     var time by remember { mutableStateOf("5:00 PM") }
     var priority by remember { mutableStateOf("Medium") }
     var notes by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showSubjectMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(authToken) {
+        if (authToken.isNotBlank()) {
+            SubjectApiClient.listSubjects(authToken).onSuccess { list ->
+                subjectsList = list
+                if (selectedSubject == null && list.isNotEmpty()) {
+                    selectedSubject = list.first()
+                }
+            }
+        }
+    }
+
+    fun handleCreateTask() {
+        val trimmedTaskName = taskName.trim()
+        if (trimmedTaskName.isBlank()) {
+            errorMessage = "Please enter a task name."
+            return
+        }
+        val targetSubject = selectedSubject
+        if (targetSubject == null) {
+            errorMessage = "No subject selected. Please create a subject first!"
+            return
+        }
+        if (authToken.isBlank()) {
+            errorMessage = "Missing auth token. Please sign in again."
+            return
+        }
+
+        scope.launch {
+            isLoading = true
+            errorMessage = null
+            TaskApiClient.createTask(
+                token = authToken,
+                subjectId = targetSubject.subjectId,
+                title = trimmedTaskName,
+                dueDate = dueDate.trim(),
+                note = notes.trim().ifBlank { null },
+                priority = priority.lowercase()
+            ).onSuccess {
+                isLoading = false
+                onCreateTaskClick(trimmedTaskName, targetSubject.name, dueDate, time, priority, notes)
+                onTaskCreated()
+            }.onFailure { err ->
+                isLoading = false
+                val msg = err.message.orEmpty()
+                errorMessage = if (msg.contains("401", ignoreCase = true)) {
+                    "Session expired. Please sign in again."
+                } else if (msg.contains("404", ignoreCase = true)) {
+                    "Subject not found. Please choose another subject."
+                } else {
+                    msg.ifBlank { "Failed to create task" }
+                }
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -80,8 +130,10 @@ fun CreateTaskSubjectScreen(
             )
         },
         bottomBar = {
-            CreateTaskBottomBar {
-                onCreateTaskClick(taskName, selectedSubject, dueDate, time, priority, notes)
+            CreateTaskBottomBar(
+                isLoading = isLoading
+            ) {
+                handleCreateTask()
             }
         }
     ) { paddingValues ->
@@ -95,7 +147,10 @@ fun CreateTaskSubjectScreen(
         ) {
             TaskNameInputSection(
                 taskName = taskName,
-                onTaskNameChange = { taskName = it }
+                onTaskNameChange = {
+                    taskName = it
+                    errorMessage = null
+                }
             )
 
             TaskCategorySegmentedTab(
@@ -103,13 +158,40 @@ fun CreateTaskSubjectScreen(
                 onTabSelected = { selectedTab = it }
             )
 
-            ChooseSubjectSection(
-                selectedSubject = selectedSubject
-            )
+            Box {
+                ChooseSubjectSection(
+                    selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
+                    onSubjectClick = { showSubjectMenu = true }
+                )
+
+                DropdownMenu(
+                    expanded = showSubjectMenu,
+                    onDismissRequest = { showSubjectMenu = false }
+                ) {
+                    if (subjectsList.isEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("No subjects available (Create one first)") },
+                            onClick = { showSubjectMenu = false }
+                        )
+                    } else {
+                        subjectsList.forEach { sub ->
+                            DropdownMenuItem(
+                                text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = {
+                                    selectedSubject = sub
+                                    errorMessage = null
+                                    showSubjectMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
 
             DateTimeSection(
                 dueDate = dueDate,
-                time = time
+                time = time,
+                onDueDateClick = { }
             )
 
             PrioritySection(
@@ -121,6 +203,23 @@ fun CreateTaskSubjectScreen(
                 notes = notes,
                 onNotesChange = { notes = it }
             )
+
+            if (errorMessage != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFCE8E6),
+                    border = BorderStroke(1.dp, Color(0xFFF5C6CB)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorMessage.orEmpty(),
+                        fontSize = 13.sp,
+                        color = Color(0xFFD93025),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -136,23 +235,23 @@ fun CreateTaskTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        IconButton(
+            onClick = onBackClick,
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color.White)
+                .size(44.dp)
+                .background(Color.White, CircleShape)
                 .border(1.dp, Color(0xFFF0EDF5), CircleShape)
-                .clickable { onBackClick() },
-            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.ChevronLeft,
                 contentDescription = stringResource(R.string.back_content_desc),
-                tint = TextDark
+                tint = TextDark,
+                modifier = Modifier.size(24.dp)
             )
         }
 
@@ -163,19 +262,18 @@ fun CreateTaskTopBar(
             color = TextDark
         )
 
-        Box(
+        IconButton(
+            onClick = onCloseClick,
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color.White)
+                .size(44.dp)
+                .background(Color.White, CircleShape)
                 .border(1.dp, Color(0xFFF0EDF5), CircleShape)
-                .clickable { onCloseClick() },
-            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.close_content_desc),
-                tint = TextDark
+                tint = TextDark,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -200,6 +298,7 @@ fun TaskNameInputSection(
         OutlinedTextField(
             value = taskName,
             onValueChange = onTaskNameChange,
+            placeholder = { Text("e.g. Finish PA5 demo app", color = TextGray) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -422,7 +521,7 @@ fun PrioritySection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             priorities.forEach { option ->
-                val isSelected = option.key == selectedPriority
+                val isSelected = option.key.equals(selectedPriority, ignoreCase = true)
                 PriorityChip(
                     option = option,
                     isSelected = isSelected,
@@ -538,13 +637,11 @@ fun NotesInputSection(
 @Composable
 fun CreateTaskBottomBar(
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     onCreateTaskClick: () -> Unit = {}
 ) {
     val buttonGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color(0xFF7C14D8),
-            Color(0xFFA828F5)
-        )
+        colors = listOf(Color(0xFF7C14D8), Color(0xFFA828F5))
     )
 
     Box(
@@ -561,12 +658,16 @@ fun CreateTaskBottomBar(
                 .clickable { onCreateTaskClick() },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = stringResource(R.string.create_task_button),
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+            } else {
+                Text(
+                    text = stringResource(R.string.create_task_button),
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,20 +30,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AuthApiClient
+import com.example.studymate.data.AuthSessionStore
+import com.example.studymate.data.PersistedSession
+import com.example.studymate.ui.screens.ConnectedSettingsScreen
+import com.example.studymate.ui.screens.CreateSubjectScreen
+import com.example.studymate.ui.screens.CreateTaskSubjectScreen
 import com.example.studymate.ui.screens.HomeScreen
+import com.example.studymate.ui.screens.ReminderSettingsScreen
 import com.example.studymate.ui.screens.SignInScreen
 import com.example.studymate.ui.screens.SignUpScreen
+import com.example.studymate.ui.screens.TimelineScreen
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
     SIGN_IN,
     SIGN_UP,
-    DASHBOARD
+    DASHBOARD,
+    SETTINGS,
+    REMINDER_SETTINGS,
+    TIMELINE,
+    CREATE_TASK,
+    CREATE_SUBJECT
 }
 
 class MainActivity : ComponentActivity() {
@@ -58,11 +72,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun StudyMateAuthFlow() {
-    var route by remember { mutableStateOf(AppRoute.SIGN_IN) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var savedSession by remember { mutableStateOf<PersistedSession?>(AuthSessionStore.load(context)) }
+    var route by remember {
+        mutableStateOf(if (savedSession?.token?.isNotBlank() == true) AppRoute.DASHBOARD else AppRoute.SIGN_IN)
+    }
     var isLoading by remember { mutableStateOf(false) }
     var jsonResponseText by remember { mutableStateOf<String?>(null) }
     var apiErrorText by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(savedSession?.token) {
+        val token = savedSession?.token.orEmpty()
+        if (token.isNotBlank()) {
+            AuthApiClient.validateSession(token).onFailure {
+                AuthSessionStore.clear(context)
+                savedSession = null
+                route = AppRoute.SIGN_IN
+            }
+        }
+    }
 
     when (route) {
         AppRoute.SIGN_IN -> {
@@ -84,11 +114,13 @@ private fun StudyMateAuthFlow() {
                             AuthApiClient.login(identifier = email, password = password)
                                 .onSuccess { prettyJson ->
                                     jsonResponseText = prettyJson
+                                    savedSession = AuthSessionStore.saveFromJson(context, prettyJson)
                                     route = AppRoute.DASHBOARD
                                 }
                                 .onFailure { err ->
                                     val msg = err.message.orEmpty()
-                                    apiErrorText = if (msg.contains("401", ignoreCase = true) ||
+                                    apiErrorText = if (
+                                        msg.contains("401", ignoreCase = true) ||
                                         msg.contains("Unauthorized", ignoreCase = true) ||
                                         msg.contains("Invalid email", ignoreCase = true)
                                     ) {
@@ -133,6 +165,7 @@ private fun StudyMateAuthFlow() {
                             )
                                 .onSuccess { prettyJson ->
                                     jsonResponseText = prettyJson
+                                    savedSession = AuthSessionStore.saveFromJson(context, prettyJson)
                                     route = AppRoute.DASHBOARD
                                 }
                                 .onFailure { err -> apiErrorText = err.message ?: "Register failed" }
@@ -149,7 +182,60 @@ private fun StudyMateAuthFlow() {
         }
 
         AppRoute.DASHBOARD -> {
-            HomeScreen()
+            HomeScreen(
+                session = savedSession,
+                onSignOut = {
+                    AuthSessionStore.clear(context)
+                    savedSession = null
+                    jsonResponseText = null
+                    apiErrorText = null
+                    route = AppRoute.SIGN_IN
+                },
+                onNavigateToSettings = { route = AppRoute.SETTINGS },
+                onNavigateToTimeline = { route = AppRoute.TIMELINE },
+                onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
+                onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
+            )
+        }
+
+        AppRoute.SETTINGS -> {
+            ConnectedSettingsScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onNavigateToReminderSettings = {
+                    route = AppRoute.REMINDER_SETTINGS
+                }
+            )
+        }
+
+        AppRoute.REMINDER_SETTINGS -> {
+            ReminderSettingsScreen(
+                onBackClick = { route = AppRoute.SETTINGS }
+            )
+        }
+
+        AppRoute.TIMELINE -> {
+            TimelineScreen(
+                onNavigateHome = { route = AppRoute.DASHBOARD },
+                onAddClick = { route = AppRoute.CREATE_TASK }
+            )
+        }
+
+        AppRoute.CREATE_TASK -> {
+            CreateTaskSubjectScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onCloseClick = { route = AppRoute.DASHBOARD },
+                onTaskCreated = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.CREATE_SUBJECT -> {
+            CreateSubjectScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onSubjectCreated = { route = AppRoute.DASHBOARD }
+            )
         }
     }
 }

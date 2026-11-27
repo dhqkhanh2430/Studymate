@@ -44,6 +44,7 @@ def serialize_subject(doc: dict, user_id: str) -> dict:
 
 # Endpoints
 @router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
 def create_subject(
     payload: SubjectCreateRequest,
     user_id: str = Depends(get_current_user_id),
@@ -76,6 +77,7 @@ def create_subject(
 
 
 @router.get("")
+@router.get("/")
 def list_subjects(user_id: str = Depends(get_current_user_id)):
     cursor = subjects_col.find({"userId": user_id}).sort("createdAt", 1)
     return {"subjects": [serialize_subject(doc, user_id) for doc in cursor]}

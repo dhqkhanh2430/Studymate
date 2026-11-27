@@ -13,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.PersistedSession
+import com.example.studymate.data.TaskApiClient
+import com.example.studymate.data.TaskCountsDto
 
 val PurplePrimary = Color(0xFF8B1DF6)
 val PurpleLightBg = Color(0xFFF5EEFF)
@@ -40,7 +43,50 @@ data class QuickActionItem(
 )
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    session: PersistedSession? = null,
+    onSignOut: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToTimeline: () -> Unit = {},
+    onNavigateToCreateTask: () -> Unit = {},
+    onNavigateToCreateGroup: () -> Unit = {},
+    onNavigateToCreateSubject: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {},
+    onNavigateToFocusMode: () -> Unit = {},
+    onNavigateToStats: () -> Unit = {}
+) {
+    val displayName = session?.user?.fullName?.ifBlank { session.user.username }
+        ?.takeIf { it.isNotBlank() } ?: "Hưng"
+
+    val userInitials = remember(session) {
+        val name = session?.user?.fullName?.ifBlank { session.user.username }.orEmpty()
+        if (name.isNotBlank()) {
+            name.split(" ")
+                .mapNotNull { it.firstOrNull()?.toString() }
+                .take(2)
+                .joinToString("")
+                .uppercase()
+        } else {
+            "AM"
+        }
+    }
+
+    val streakCount = session?.streak?.currentStreak ?: 1
+
+    var taskCounts by remember { mutableStateOf<TaskCountsDto?>(null) }
+    var totalUpcomingTasks by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(session?.token) {
+        val token = session?.token.orEmpty()
+        if (token.isNotBlank()) {
+            TaskApiClient.getUpcomingTasks(token).onSuccess { res ->
+                taskCounts = res.counts
+                val pendingTotal = res.counts.overdue + res.counts.within1Week + res.counts.within2Weeks + res.counts.moreThan2Weeks
+                totalUpcomingTasks = pendingTotal
+            }
+        }
+    }
+
     val quickActions = listOf(
         QuickActionItem("Timeline", "View your day", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Create task", "Plan something", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
@@ -55,7 +101,13 @@ fun HomeScreen() {
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
-        bottomBar = { HomeBottomBar() }
+        bottomBar = {
+            HomeBottomBar(
+                onHomeClick = { },
+                onTimelineClick = onNavigateToTimeline,
+                onProgressClick = onNavigateToStats
+            )
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -74,7 +126,7 @@ fun HomeScreen() {
                 Column {
                     Text(text = "STUDYMATE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary, letterSpacing = 1.sp)
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "Good morning, Hưng", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(text = "Good morning, $displayName", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextDark)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -88,17 +140,18 @@ fun HomeScreen() {
                     ) {
                         Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFED8936), modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "7", fontWeight = FontWeight.Bold, color = TextDark, fontSize = 14.sp)
+                        Text(text = "$streakCount", fontWeight = FontWeight.Bold, color = TextDark, fontSize = 14.sp)
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Box(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(PurplePrimary),
+                            .background(PurplePrimary)
+                            .clickable { onNavigateToSettings() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "AM", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(text = userInitials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }
@@ -121,7 +174,12 @@ fun HomeScreen() {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "TODAY'S PROGRESS", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f))
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(text = "Keep the momentum going", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(
+                            text = if (totalUpcomingTasks == 0) "All caught up!" else "$totalUpcomingTasks upcoming deadlines",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                         Spacer(modifier = Modifier.height(14.dp))
                         Box(
                             modifier = Modifier
@@ -132,25 +190,35 @@ fun HomeScreen() {
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.6f)
+                                    .fillMaxWidth(if (totalUpcomingTasks == 0) 1f else 0.4f)
                                     .fillMaxHeight()
                                     .clip(CircleShape)
                                     .background(Color.White)
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "3 of 5 tasks complete", fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f))
+                        Text(
+                            text = "${taskCounts?.within1Week ?: 0} due this week · ${taskCounts?.overdue ?: 0} overdue",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
                     }
 
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
+                        val pct = if (totalUpcomingTasks == 0) 1f else 0.4f
                         CircularProgressIndicator(
-                            progress = { 0.6f },
+                            progress = { pct },
                             modifier = Modifier.fillMaxSize(),
                             color = Color.White,
                             trackColor = Color.White.copy(alpha = 0.25f),
                             strokeWidth = 5.dp,
                         )
-                        Text(text = "60%", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            text = if (totalUpcomingTasks == 0) "100%" else "${(pct * 100).toInt()}%",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }
@@ -180,7 +248,21 @@ fun HomeScreen() {
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(quickActions) { item ->
-                    QuickActionCard(item = item)
+                    QuickActionCard(
+                        item = item,
+                        onClick = {
+                            when (item.title) {
+                                "Settings" -> onNavigateToSettings()
+                                "Timeline" -> onNavigateToTimeline()
+                                "Create task" -> onNavigateToCreateTask()
+                                "Create group" -> onNavigateToCreateGroup()
+                                "Create subject" -> onNavigateToCreateSubject()
+                                "Assistant" -> onNavigateToAssistant()
+                                "Focus mode" -> onNavigateToFocusMode()
+                                "Stats" -> onNavigateToStats()
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -188,14 +270,17 @@ fun HomeScreen() {
 }
 
 @Composable
-fun QuickActionCard(item: QuickActionItem) {
+fun QuickActionCard(
+    item: QuickActionItem,
+    onClick: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Color.White)
             .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
-            .clickable { }
+            .clickable(onClick = onClick)
             .padding(14.dp)
     ) {
         Box(
@@ -215,24 +300,28 @@ fun QuickActionCard(item: QuickActionItem) {
 }
 
 @Composable
-fun HomeBottomBar() {
+fun HomeBottomBar(
+    onHomeClick: () -> Unit = {},
+    onTimelineClick: () -> Unit = {},
+    onProgressClick: () -> Unit = {}
+) {
     NavigationBar(containerColor = Color.White, tonalElevation = 8.dp) {
         NavigationBarItem(
             selected = true,
-            onClick = { },
+            onClick = onHomeClick,
             icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
             label = { Text("Home", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
             colors = NavigationBarItemDefaults.colors(selectedIconColor = PurplePrimary, selectedTextColor = PurplePrimary, indicatorColor = PurpleLightBg)
         )
         NavigationBarItem(
             selected = false,
-            onClick = { },
+            onClick = onTimelineClick,
             icon = { Icon(Icons.Outlined.FormatListBulleted, contentDescription = null) },
             label = { Text("Timeline", fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = false,
-            onClick = { },
+            onClick = onProgressClick,
             icon = { Icon(Icons.Outlined.BarChart, contentDescription = null) },
             label = { Text("Progress", fontSize = 11.sp) }
         )
