@@ -35,6 +35,7 @@ tokens_col.create_index("token", unique=True)
 streaks_col.create_index("userId", unique=True)
 subjects_col.create_index("subjectId", unique=True)
 tasks_col.create_index("taskId", unique=True)
+tasks_col.create_index([("userId", 1), ("subjectId", 1)])
 
 security = HTTPBearer()
 
