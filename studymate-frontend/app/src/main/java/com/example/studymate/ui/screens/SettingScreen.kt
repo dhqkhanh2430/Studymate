@@ -1,0 +1,729 @@
+package com.example.studymate.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val SettingsPurple = Color(0xFF8A00FF)
+private val SettingsPurpleDark = Color(0xFF6B00D7)
+private val SettingsPurpleSoft = Color(0xFFF3E8FF)
+private val SettingsBgTop = Color(0xFFF9F3FF)
+private val SettingsBgBottom = Color(0xFFFCF9FF)
+private val SettingsCardBg = Color(0xFFFFFFFF)
+private val SettingsCardBorder = Color(0xFFF0EBF7)
+private val SettingsDivider = Color(0xFFF2EEF8)
+private val SettingsTextPrimary = Color(0xFF14111A)
+private val SettingsTextSecondary = Color(0xFF7A7587)
+private val SettingsSegmentTrack = Color(0xFFF2ECF8)
+
+data class SubjectItemUi(
+    val id: String,
+    val name: String,
+    val taskCountText: String,
+    val iconTint: Color,
+    val iconBg: Color
+)
+
+data class StudyGroupItemUi(
+    val id: String,
+    val name: String,
+    val membersText: String,
+    val badgeText: String
+)
+
+@Composable
+fun SettingsScreen(
+    subjects: List<SubjectItemUi> = defaultSubjects,
+    groups: List<StudyGroupItemUi> = defaultStudyGroups,
+    initialDarkMode: Boolean = false,
+    initialTaskReminders: Boolean = true,
+    initialGroupUpdates: Boolean = true,
+    onBackClick: () -> Unit = {},
+    onAddSubjectClick: () -> Unit = {},
+    onSubjectMenuClick: (SubjectItemUi) -> Unit = {},
+    onAddGroupClick: () -> Unit = {},
+    onGroupMenuClick: (StudyGroupItemUi) -> Unit = {},
+    onDarkModeChanged: (Boolean) -> Unit = {},
+    onTaskRemindersChanged: (Boolean) -> Unit = {},
+    onGroupUpdatesChanged: (Boolean) -> Unit = {}
+) {
+    var isDarkMode by remember { mutableStateOf(initialDarkMode) }
+    var taskReminders by remember { mutableStateOf(initialTaskReminders) }
+    var groupUpdates by remember { mutableStateOf(initialGroupUpdates) }
+
+    Scaffold(
+        containerColor = Color.Transparent
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(SettingsBgTop, SettingsBgBottom, Color.White)
+                    )
+                )
+                .padding(innerPadding)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp)
+            ) {
+                // Top Bar: Back (<), Title ("Settings"), Gear Icon
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = onBackClick,
+                        modifier = Modifier.size(42.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF6F0FF),
+                        border = BorderStroke(1.dp, Color(0xFFEAE0FA))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                                contentDescription = "Back",
+                                tint = SettingsTextPrimary,
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .offset(x = 2.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Settings",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SettingsTextPrimary
+                    )
+
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = SettingsPurpleSoft
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                                tint = SettingsPurple,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Section 1: Your subjects
+                SectionBlock(
+                    title = "Your subjects",
+                    subtitle = "Organise what you're learning",
+                    onAddClick = onAddSubjectClick
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SettingsCardBg,
+                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        shadowElevation = 1.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            subjects.forEachIndexed { index, subject ->
+                                SubjectRow(
+                                    item = subject,
+                                    onMenuClick = { onSubjectMenuClick(subject) }
+                                )
+                                if (index < subjects.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        thickness = 1.dp,
+                                        color = SettingsDivider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Section 2: Your groups
+                SectionBlock(
+                    title = "Your groups",
+                    subtitle = "Study better together",
+                    onAddClick = onAddGroupClick
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SettingsCardBg,
+                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        shadowElevation = 1.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            groups.forEachIndexed { index, group ->
+                                StudyGroupRow(
+                                    item = group,
+                                    onMenuClick = { onGroupMenuClick(group) }
+                                )
+                                if (index < groups.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        thickness = 1.dp,
+                                        color = SettingsDivider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Section 3: Preferences
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Preferences",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SettingsTextPrimary
+                        )
+                        Text(
+                            text = "Personalise your StudyMate",
+                            fontSize = 12.sp,
+                            color = SettingsTextSecondary
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SettingsCardBg,
+                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        shadowElevation = 1.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            // Appearance + Light / Dark Segmented Control
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    SettingsIconBadge(
+                                        icon = Icons.Outlined.WbSunny,
+                                        tint = SettingsPurple,
+                                        bg = SettingsPurpleSoft
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Appearance",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = SettingsTextPrimary
+                                        )
+                                        Text(
+                                            text = "Choose light or dark mode",
+                                            fontSize = 12.sp,
+                                            color = SettingsTextSecondary
+                                        )
+                                    }
+                                }
+
+                                AppearanceSegmentedControl(
+                                    isDarkMode = isDarkMode,
+                                    onSelectDarkMode = { dark ->
+                                        isDarkMode = dark
+                                        onDarkModeChanged(dark)
+                                    }
+                                )
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 1.dp,
+                                color = SettingsDivider
+                            )
+
+                            // Task reminders
+                            PreferenceToggleRow(
+                                icon = Icons.Outlined.Notifications,
+                                title = "Task reminders",
+                                subtitle = "Before tasks are due",
+                                checked = taskReminders,
+                                onCheckedChange = { checked ->
+                                    taskReminders = checked
+                                    onTaskRemindersChanged(checked)
+                                }
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 1.dp,
+                                color = SettingsDivider
+                            )
+
+                            // Group updates
+                            PreferenceToggleRow(
+                                icon = Icons.Outlined.Groups,
+                                title = "Group updates",
+                                subtitle = "New tasks and messages",
+                                checked = groupUpdates,
+                                onCheckedChange = { checked ->
+                                    groupUpdates = checked
+                                    onGroupUpdatesChanged(checked)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionBlock(
+    title: String,
+    subtitle: String,
+    onAddClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SettingsTextPrimary
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = SettingsTextSecondary
+                )
+            }
+
+            Surface(
+                onClick = onAddClick,
+                modifier = Modifier.size(34.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = SettingsPurpleSoft
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Add $title",
+                        tint = SettingsPurple,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+
+        content()
+    }
+}
+
+@Composable
+private fun SubjectRow(
+    item: SubjectItemUi,
+    onMenuClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            SettingsIconBadge(
+                icon = Icons.Outlined.Description,
+                tint = item.iconTint,
+                bg = item.iconBg
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = item.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SettingsTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = item.taskCountText,
+                    fontSize = 12.sp,
+                    color = SettingsTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        IconButton(
+            onClick = onMenuClick,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "More options for ${item.name}",
+                tint = SettingsTextSecondary,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StudyGroupRow(
+    item: StudyGroupItemUi,
+    onMenuClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            StackedGroupAvatars(badgeText = item.badgeText)
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = item.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SettingsTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = item.membersText,
+                    fontSize = 12.sp,
+                    color = SettingsTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        IconButton(
+            onClick = onMenuClick,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "More options for ${item.name}",
+                tint = SettingsTextSecondary,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StackedGroupAvatars(badgeText: String) {
+    Box(
+        modifier = Modifier
+            .width(56.dp)
+            .height(34.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF7E22CE))
+                .border(1.5.dp, Color.White, CircleShape)
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = 12.dp)
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFC06C84))
+                .border(1.5.dp, Color.White, CircleShape)
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = 24.dp)
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF475569))
+                .border(1.5.dp, Color.White, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = badgeText,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSegmentedControl(
+    isDarkMode: Boolean,
+    onSelectDarkMode: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(SettingsSegmentTrack)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize()
+                .then(
+                    if (!isDarkMode) {
+                        Modifier
+                            .shadow(2.dp, RoundedCornerShape(11.dp))
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color.White)
+                    } else {
+                        Modifier.clip(RoundedCornerShape(11.dp))
+                    }
+                )
+                .clickable { onSelectDarkMode(false) },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Light",
+                fontSize = 13.sp,
+                fontWeight = if (!isDarkMode) FontWeight.Bold else FontWeight.Medium,
+                color = if (!isDarkMode) SettingsPurpleDark else SettingsTextSecondary
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize()
+                .then(
+                    if (isDarkMode) {
+                        Modifier
+                            .shadow(2.dp, RoundedCornerShape(11.dp))
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color.White)
+                    } else {
+                        Modifier.clip(RoundedCornerShape(11.dp))
+                    }
+                )
+                .clickable { onSelectDarkMode(true) },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Dark",
+                fontSize = 13.sp,
+                fontWeight = if (isDarkMode) FontWeight.Bold else FontWeight.Medium,
+                color = if (isDarkMode) SettingsPurpleDark else SettingsTextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreferenceToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            SettingsIconBadge(
+                icon = icon,
+                tint = SettingsPurple,
+                bg = SettingsPurpleSoft
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SettingsTextPrimary
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = SettingsTextSecondary
+                )
+            }
+        }
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF7E22CE),
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFFD8D2E3),
+                uncheckedBorderColor = Color.Transparent
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsIconBadge(
+    icon: ImageVector,
+    tint: Color,
+    bg: Color
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+private val defaultSubjects = listOf(
+    SubjectItemUi(
+        id = "math",
+        name = "Mathematics",
+        taskCountText = "4 tasks this week",
+        iconTint = Color(0xFF8A00FF),
+        iconBg = Color(0xFFF3E8FF)
+    ),
+    SubjectItemUi(
+        id = "bio",
+        name = "Biology",
+        taskCountText = "2 tasks this week",
+        iconTint = Color(0xFF2E7D32),
+        iconBg = Color(0xFFE8F5E9)
+    ),
+    SubjectItemUi(
+        id = "history",
+        name = "History",
+        taskCountText = "3 tasks this week",
+        iconTint = Color(0xFFB45309),
+        iconBg = Color(0xFFFFF4E5)
+    )
+)
+
+private val defaultStudyGroups = listOf(
+    StudyGroupItemUi(
+        id = "study_buddies",
+        name = "Study Buddies",
+        membersText = "5 members",
+        badgeText = "SK"
+    ),
+    StudyGroupItemUi(
+        id = "biology_lab",
+        name = "Biology Lab",
+        membersText = "4 members",
+        badgeText = "TA"
+    )
+)
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SettingsScreenPreview() {
+    MaterialTheme {
+        SettingsScreen()
+    }
+}
