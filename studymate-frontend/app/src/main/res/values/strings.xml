@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">StudyMate</string>
+    <string name="new_study_group">NEW STUDY GROUP</string>
+    <string name="create_your_crew">Create your crew</string>
+    <string name="create_crew_subtitle">Bring classmates together and make progress, one session at a time.</string>
+    <string name="group_name_label">Group name</string>
+    <string name="group_name_placeholder">e.g. Biology Exam Prep</string>
+    <string name="add_users_label">Add users</string>
+    <string name="users_selected_count">%1$d selected</string>
+    <string name="search_classmates_placeholder">Search classmates</string>
+    <string name="create_group_button">Create group</string>
+    <string name="invite_more_caption">You can invite more people after creating the group.</string>
+    <string name="back_content_desc">Back</string>
+    <string name="close_content_desc">Close</string>
+
+    <!-- Create Task Strings -->
+    <string name="create_task_title">Create task</string>
+    <string name="task_name_label">Task name</string>
+    <string name="task_name_default">Review presentation slides</string>
+    <string name="tab_subject">Subject</string>
+    <string name="tab_group">Group</string>
+    <string name="choose_subject_label">Choose subject</string>
+    <string name="subject_history">History</string>
+    <string name="due_date_label">Due date</string>
+    <string name="time_label">Time</string>
+    <string name="priority_label">Priority</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="notes_label">Notes</string>
+    <string name="notes_optional">Optional</string>
+    <string name="notes_placeholder">Add any helpful details&#8230;</string>
+    <string name="create_task_button">Create task</string>
+
+    <!-- Create Class Strings -->
+    <string name="plan_your_week">PLAN YOUR WEEK</string>
+    <string name="add_new_class">Add a new class</string>
+    <string name="add_class_subtitle">Set the subject and schedule so you always know what is coming up.</string>
+    <string name="class_name_label">Class name</string>
+    <string name="class_name_placeholder">e.g. Biology lecture</string>
+    <string name="subject_label">Subject</string>
+    <string name="subject_placeholder">Select</string>
+    <string name="class_time_label">Time</string>
+    <string name="time_placeholder">- - : - -</string>
+    <string name="days_of_week_label">Days of the week</string>
+    <string name="repeat_weekly_label">Repeat weekly</string>
+    <string name="repeat_weekly_subtitle">Add this class to every week</string>
+    <string name="create_class_button">Create class +</string>
+    <string name="create_class_caption">Your class will be added to your schedule</string>
+    <string name="page_indicator">1/1</string>
+</resources>
