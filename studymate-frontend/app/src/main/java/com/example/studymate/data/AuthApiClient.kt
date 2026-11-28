@@ -43,6 +43,42 @@ object AuthApiClient {
         return postJson("/api/auth/login", payload)
     }
 
+    suspend fun validateSession(token: String): Result<String> = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
+        try {
+            val url = URL("$BASE_URL/api/auth/session")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 25_000
+                readTimeout = 25_000
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Accept", "application/json")
+            }
+
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val rawBody = stream?.let { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+            }.orEmpty()
+
+            val prettyBody = try {
+                JSONObject(rawBody).toString(2)
+            } catch (_: Exception) {
+                rawBody
+            }
+
+            if (code in 200..299) {
+                Result.success(prettyBody)
+            } else {
+                Result.failure(Exception("HTTP $code: $prettyBody"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     private suspend fun postJson(path: String, payload: JSONObject): Result<String> =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null

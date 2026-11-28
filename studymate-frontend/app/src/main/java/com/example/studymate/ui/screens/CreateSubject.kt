@@ -1,10 +1,15 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -17,11 +22,58 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.SubjectApiClient
+import kotlinx.coroutines.launch
 
 @Composable
-fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
+fun CreateSubjectScreen(
+    authToken: String = "",
+    onBackClick: () -> Unit = {},
+    onSubjectCreated: () -> Unit = {}
+) {
+    BackHandler {
+        onBackClick()
+    }
+
+    val scope = rememberCoroutineScope()
     var subjectName by remember { mutableStateOf("") }
     var noteDetails by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    fun handleSubmit() {
+        val trimmedName = subjectName.trim()
+        if (trimmedName.isBlank()) {
+            errorMessage = "Please enter a subject name."
+            return
+        }
+        if (authToken.isBlank()) {
+            errorMessage = "Missing auth token. Please sign in first."
+            return
+        }
+        scope.launch {
+            isLoading = true
+            errorMessage = null
+            SubjectApiClient.createSubject(
+                token = authToken,
+                name = trimmedName,
+                description = noteDetails.trim().ifBlank { null }
+            ).onSuccess {
+                isLoading = false
+                onSubjectCreated()
+            }.onFailure { err ->
+                isLoading = false
+                val msg = err.message.orEmpty()
+                errorMessage = if (msg.contains("409", ignoreCase = true)) {
+                    "Subject '$trimmedName' already exists!"
+                } else if (msg.contains("401", ignoreCase = true)) {
+                    "Session expired. Please sign in again."
+                } else {
+                    msg.ifBlank { "Failed to create subject" }
+                }
+            }
+        }
+    }
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
@@ -29,24 +81,26 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Nút quay lại
-                Box(
+                IconButton(
+                    onClick = onBackClick,
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(50))
-                        .clickable { onBackClick() },
-                    contentAlignment = Alignment.Center
+                        .size(44.dp)
+                        .background(Color.White, CircleShape)
+                        .border(1.dp, Color(0xFFF0EDF5), CircleShape)
                 ) {
-                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = TextDark)
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronLeft,
+                        contentDescription = "Back",
+                        tint = TextDark,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
-                // Badge 1/1
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
@@ -55,30 +109,38 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
                 ) {
                     Text(text = "1/1", color = Color(0xFFD53F8C), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
-
             }
         },
         bottomBar = {
-            // Nút Create subject ở đáy
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp)
             ) {
                 Button(
-                    onClick = { },
+                    onClick = { handleSubmit() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAE6F2))
-                ) {
-                    Text(
-                        text = "Create subject +",
-                        color = Color(0xFF9E95AD),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PurplePrimary
                     )
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = "Create subject +",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -87,9 +149,9 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
-            // Icon hộp sách tím
             Box(
                 modifier = Modifier
                     .size(64.dp)
@@ -125,7 +187,6 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Ô nhập Subject name
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -136,7 +197,10 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = subjectName,
-                onValueChange = { subjectName = it },
+                onValueChange = {
+                    subjectName = it
+                    errorMessage = null
+                },
                 placeholder = { Text("e.g. Biology", color = TextGray) },
                 leadingIcon = {
                     Icon(Icons.Outlined.Book, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(20.dp))
@@ -153,7 +217,6 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Ô nhập Note details
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -184,6 +247,26 @@ fun CreateSubjectScreen(onBackClick: () -> Unit = {}) {
                     }
                 }
             )
+
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFCE8E6),
+                    border = BorderStroke(1.dp, Color(0xFFF5C6CB)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorMessage.orEmpty(),
+                        fontSize = 13.sp,
+                        color = Color(0xFFD93025),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

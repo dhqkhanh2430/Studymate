@@ -67,6 +67,7 @@ def get_user_subject_map(user_id: str) -> dict:
 #Endpoints
 
 @router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreateRequest,
     user_id: str = Depends(get_current_user_id),
@@ -103,6 +104,7 @@ def create_task(
 
 
 @router.get("")
+@router.get("/")
 def list_tasks(
     subjectId: Optional[str] = Query(default=None),
     user_id: str = Depends(get_current_user_id),

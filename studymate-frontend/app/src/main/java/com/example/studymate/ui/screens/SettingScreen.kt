@@ -75,7 +75,6 @@ data class SubjectItemUi(
     val iconTint: Color,
     val iconBg: Color
 )
-
 data class StudyGroupItemUi(
     val id: String,
     val name: String,
@@ -97,6 +96,7 @@ fun SettingsScreen(
     onGroupMenuClick: (StudyGroupItemUi) -> Unit = {},
     onDarkModeChanged: (Boolean) -> Unit = {},
     onTaskRemindersChanged: (Boolean) -> Unit = {},
+    onTaskRemindersClick: () -> Unit = {},
     onGroupUpdatesChanged: (Boolean) -> Unit = {}
 ) {
     var isDarkMode by remember { mutableStateOf(initialDarkMode) }
@@ -312,7 +312,8 @@ fun SettingsScreen(
                                 onCheckedChange = { checked ->
                                     taskReminders = checked
                                     onTaskRemindersChanged(checked)
-                                }
+                                },
+                                onClick = onTaskRemindersClick
                             )
 
                             HorizontalDivider(
@@ -611,11 +612,13 @@ private fun PreferenceToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
