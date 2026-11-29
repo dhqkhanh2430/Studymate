@@ -37,10 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AuthApiClient
 import com.example.studymate.data.AuthSessionStore
+import com.example.studymate.data.GroupDto
 import com.example.studymate.data.PersistedSession
 import com.example.studymate.ui.screens.ConnectedSettingsScreen
+import com.example.studymate.ui.screens.CreateGroupScreen
 import com.example.studymate.ui.screens.CreateSubjectScreen
+import com.example.studymate.ui.screens.CreateTaskScreen
 import com.example.studymate.ui.screens.CreateTaskSubjectScreen
+import com.example.studymate.ui.screens.GroupDetailScreen
+import com.example.studymate.ui.screens.GroupsScreen
 import com.example.studymate.ui.screens.HomeScreen
 import com.example.studymate.ui.screens.ReminderSettingsScreen
 import com.example.studymate.ui.screens.SignInScreen
@@ -56,7 +61,11 @@ private enum class AppRoute {
     REMINDER_SETTINGS,
     TIMELINE,
     CREATE_TASK,
-    CREATE_SUBJECT
+    CREATE_SUBJECT,
+    GROUPS,
+    GROUP_DETAIL,
+    CREATE_GROUP,
+    CREATE_GROUP_TASK
 }
 
 class MainActivity : ComponentActivity() {
@@ -82,6 +91,8 @@ private fun StudyMateAuthFlow() {
     var isLoading by remember { mutableStateOf(false) }
     var jsonResponseText by remember { mutableStateOf<String?>(null) }
     var apiErrorText by remember { mutableStateOf<String?>(null) }
+    var selectedGroup by remember { mutableStateOf<GroupDto?>(null) }
+    var selectedGroupIdForTask by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(savedSession?.token) {
         val token = savedSession?.token.orEmpty()
@@ -194,6 +205,7 @@ private fun StudyMateAuthFlow() {
                 onNavigateToSettings = { route = AppRoute.SETTINGS },
                 onNavigateToTimeline = { route = AppRoute.TIMELINE },
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
+                onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
             )
         }
@@ -235,6 +247,70 @@ private fun StudyMateAuthFlow() {
                 authToken = savedSession?.token.orEmpty(),
                 onBackClick = { route = AppRoute.DASHBOARD },
                 onSubjectCreated = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.GROUPS -> {
+            GroupsScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onNavigateToCreateGroup = { route = AppRoute.CREATE_GROUP },
+                onSelectGroup = { group ->
+                    selectedGroup = group
+                    route = AppRoute.GROUP_DETAIL
+                }
+            )
+        }
+
+        AppRoute.GROUP_DETAIL -> {
+            val currentGroup = selectedGroup
+            if (currentGroup != null) {
+                GroupDetailScreen(
+                    authToken = savedSession?.token.orEmpty(),
+                    currentUserId = savedSession?.user?.userId.orEmpty(),
+                    group = currentGroup,
+                    onBackClick = { route = AppRoute.GROUPS },
+                    onAssignTaskClick = { groupId ->
+                        selectedGroupIdForTask = groupId
+                        route = AppRoute.CREATE_GROUP_TASK
+                    }
+                )
+            } else {
+                route = AppRoute.GROUPS
+            }
+        }
+
+        AppRoute.CREATE_GROUP -> {
+            CreateGroupScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.GROUPS },
+                onNavigateToGroupTasks = { groupId ->
+                    selectedGroupIdForTask = groupId
+                    route = AppRoute.CREATE_GROUP_TASK
+                }
+            )
+        }
+
+        AppRoute.CREATE_GROUP_TASK -> {
+            CreateTaskScreen(
+                authToken = savedSession?.token.orEmpty(),
+                initialGroupId = selectedGroupIdForTask,
+                onBackClick = {
+                    if (selectedGroup != null) {
+                        route = AppRoute.GROUP_DETAIL
+                    } else {
+                        route = AppRoute.GROUPS
+                    }
+                },
+                onCloseClick = { route = AppRoute.GROUPS },
+                onSwitchToSubjectTab = { route = AppRoute.CREATE_TASK },
+                onTaskCreated = {
+                    if (selectedGroup != null) {
+                        route = AppRoute.GROUP_DETAIL
+                    } else {
+                        route = AppRoute.GROUPS
+                    }
+                }
             )
         }
     }
