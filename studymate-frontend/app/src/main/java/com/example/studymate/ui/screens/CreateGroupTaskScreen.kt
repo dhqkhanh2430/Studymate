@@ -39,11 +39,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,13 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.studymate.data.GroupApiClient
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.GroupMemberDto
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
 private val MemberBadgeColors = listOf(
     Color(0xFF6B46C1),
@@ -69,108 +62,40 @@ private val MemberBadgeColors = listOf(
     Color(0xFF4A5568),
 )
 
-private fun defaultTomorrowDate(): String {
-    val cal = Calendar.getInstance()
-    cal.add(Calendar.DAY_OF_YEAR, 1)
-    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-}
-
 @Composable
 fun CreateTaskScreen(
-    authToken: String = "",
-    initialGroupId: String? = null,
+    taskName: String = "",
+    onTaskNameChange: (String) -> Unit = {},
+    dueDate: String = "",
+    onDueDateChange: (String) -> Unit = {},
+    priority: String = "Medium",
+    onPriorityChange: (String) -> Unit = {},
+    notes: String = "",
+    onNotesChange: (String) -> Unit = {},
+    groups: List<GroupDto> = emptyList(),
+    selectedGroup: GroupDto? = null,
+    onSelectGroup: (GroupDto) -> Unit = {},
+    selectedMemberIds: Set<String> = emptySet(),
+    onToggleMemberSelect: (String) -> Unit = {},
+    onSelectAllMembers: () -> Unit = {},
+    onClearAllMembers: () -> Unit = {},
+    isLoadingGroups: Boolean = false,
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
+    onRefreshGroups: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onSwitchToSubjectTab: () -> Unit = {},
-    onTaskCreated: () -> Unit = {},
+    onSwitchToSubjectTab: () -> Unit = {},
+    onCreateTaskClick: () -> Unit = {},
 ) {
     BackHandler {
         onBackClick()
     }
 
-    val scope = rememberCoroutineScope()
-    var taskName by remember { mutableStateOf("") }
-    var dueDate by remember { mutableStateOf(defaultTomorrowDate()) }
-    var priority by remember { mutableStateOf("Medium") }
-    var notes by remember { mutableStateOf("") }
-
-    var groups by remember { mutableStateOf<List<GroupDto>>(emptyList()) }
-    var selectedGroup by remember { mutableStateOf<GroupDto?>(null) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
-    var selectedMemberIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-
-    var isLoadingGroups by remember { mutableStateOf(false) }
-    var isSubmitting by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    fun loadGroups() {
-        if (authToken.isBlank()) {
-            errorMessage = "Missing auth token. Please sign in again."
-            return
-        }
-        scope.launch {
-            isLoadingGroups = true
-            errorMessage = null
-            GroupApiClient.listMyGroups(authToken)
-                .onSuccess { list ->
-                    groups = list
-                    val target = if (!initialGroupId.isNullOrBlank()) {
-                        list.find { it.groupId == initialGroupId } ?: list.firstOrNull()
-                    } else {
-                        list.firstOrNull()
-                    }
-                    selectedGroup = target
-                    selectedMemberIds = emptySet()
-                }
-                .onFailure { err ->
-                    errorMessage = err.message ?: "Failed to load groups"
-                }
-            isLoadingGroups = false
-        }
-    }
-
-    LaunchedEffect(authToken, initialGroupId) {
-        loadGroups()
-    }
 
     val members: List<GroupMemberDto> = selectedGroup?.members.orEmpty()
     val allSelected = members.isNotEmpty() && selectedMemberIds.size == members.size
-
-    fun handleSubmit() {
-        val cleanTitle = taskName.trim()
-        val group = selectedGroup
-        if (cleanTitle.isBlank()) {
-            errorMessage = "Please enter a task name."
-            return
-        }
-        if (group == null) {
-            errorMessage = "Please select a group first."
-            return
-        }
-        if (authToken.isBlank()) {
-            errorMessage = "Missing auth token. Please sign in again."
-            return
-        }
-
-        scope.launch {
-            isSubmitting = true
-            errorMessage = null
-            GroupApiClient.createGroupTask(
-                token = authToken,
-                groupId = group.groupId,
-                title = cleanTitle,
-                dueDate = dueDate.trim(),
-                note = notes.trim().ifBlank { null },
-                priority = priority.lowercase(),
-                assignedTo = selectedMemberIds.toList(),
-            ).onSuccess {
-                onTaskCreated()
-            }.onFailure { err ->
-                errorMessage = err.message?.ifBlank { "Failed to create group task" } ?: "Failed to create group task"
-            }
-            isSubmitting = false
-        }
-    }
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
@@ -217,7 +142,7 @@ fun CreateTaskScreen(
                     .padding(20.dp)
             ) {
                 Button(
-                    onClick = { handleSubmit() },
+                    onClick = onCreateTaskClick,
                     enabled = !isSubmitting,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -253,7 +178,7 @@ fun CreateTaskScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorMessage.orEmpty(),
+                        text = errorMessage,
                         fontSize = 13.sp,
                         color = Color(0xFFD93025),
                         fontWeight = FontWeight.SemiBold,
@@ -267,10 +192,7 @@ fun CreateTaskScreen(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = taskName,
-                onValueChange = {
-                    taskName = it
-                    errorMessage = null
-                },
+                onValueChange = onTaskNameChange,
                 placeholder = { Text("e.g. Review presentation slides", color = TextGray) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -280,6 +202,15 @@ fun CreateTaskScreen(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White
                 )
+            )
+
+            TaskCategorySegmentedTab(
+                selectedTab = 1,
+                onTabSelected = { tab ->
+                    if (tab == 0) {
+                        onSwitchToSubjectTab()
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -292,7 +223,7 @@ fun CreateTaskScreen(
             ) {
                 Text(text = "Choose group", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                 Row(
-                    modifier = Modifier.clickable { loadGroups() },
+                    modifier = Modifier.clickable { onRefreshGroups() },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(15.dp))
@@ -316,8 +247,8 @@ fun CreateTaskScreen(
                     val label = when {
                         isLoadingGroups -> "Loading your groups..."
                         selectedGroup != null -> {
-                            val subj = selectedGroup!!.subjectName?.let { " · $it" }.orEmpty()
-                            "${selectedGroup!!.name}$subj (${selectedGroup!!.inviteCode})"
+                            val subj = selectedGroup.subjectName?.let { " · $it" }.orEmpty()
+                            "${selectedGroup.name}$subj (${selectedGroup.inviteCode})"
                         }
                         else -> "No groups found — create one first"
                     }
@@ -349,8 +280,7 @@ fun CreateTaskScreen(
                                 )
                             },
                             onClick = {
-                                selectedGroup = group
-                                selectedMemberIds = emptySet()
+                                onSelectGroup(group)
                                 groupMenuExpanded = false
                             }
                         )
@@ -370,7 +300,7 @@ fun CreateTaskScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     OutlinedTextField(
                         value = dueDate,
-                        onValueChange = { dueDate = it },
+                        onValueChange = onDueDateChange,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -403,7 +333,7 @@ fun CreateTaskScreen(
                                         if (active) PurplePrimary else Color(0xFFF0EDF5),
                                         RoundedCornerShape(14.dp)
                                     )
-                                    .clickable { priority = level },
+                                    .clickable { onPriorityChange(level) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -437,10 +367,10 @@ fun CreateTaskScreen(
                         fontWeight = FontWeight.Bold,
                         color = PurplePrimary,
                         modifier = Modifier.clickable {
-                            selectedMemberIds = if (allSelected) {
-                                emptySet()
+                            if (allSelected) {
+                                onClearAllMembers()
                             } else {
-                                members.map { it.userId }.toSet()
+                                onSelectAllMembers()
                             }
                         }
                     )
@@ -479,13 +409,7 @@ fun CreateTaskScreen(
                                 initials = initials,
                                 bg = MemberBadgeColors[colorIdx],
                                 isSelected = isSelected,
-                                onToggle = {
-                                    selectedMemberIds = if (isSelected) {
-                                        selectedMemberIds - member.userId
-                                    } else {
-                                        selectedMemberIds + member.userId
-                                    }
-                                },
+                                onToggle = { onToggleMemberSelect(member.userId) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -502,7 +426,7 @@ fun CreateTaskScreen(
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
                 value = notes,
-                onValueChange = { notes = it },
+                onValueChange = onNotesChange,
                 placeholder = { Text("Add instructions or links...", color = TextGray, fontSize = 13.sp) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),

@@ -29,15 +29,18 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.GroupDto
+import com.example.studymate.data.StudyGroupItemUi
+import com.example.studymate.data.SubjectDto
+import com.example.studymate.data.SubjectItemUi
 
 private val SettingsPurple = Color(0xFF8A00FF)
 private val SettingsPurpleDark = Color(0xFF6B00D7)
@@ -67,20 +74,6 @@ private val SettingsDivider = Color(0xFFF2EEF8)
 private val SettingsTextPrimary = Color(0xFF14111A)
 private val SettingsTextSecondary = Color(0xFF7A7587)
 private val SettingsSegmentTrack = Color(0xFFF2ECF8)
-
-data class SubjectItemUi(
-    val id: String,
-    val name: String,
-    val taskCountText: String,
-    val iconTint: Color,
-    val iconBg: Color
-)
-data class StudyGroupItemUi(
-    val id: String,
-    val name: String,
-    val membersText: String,
-    val badgeText: String
-)
 
 @Composable
 fun SettingsScreen(
@@ -338,6 +331,193 @@ fun SettingsScreen(
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun SubjectEditorDialog(
+    title: String,
+    initialName: String,
+    initialDescription: String,
+    initialColorHex: String,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, description: String, colorHex: String) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var description by remember { mutableStateOf(initialDescription) }
+    var colorHex by remember { mutableStateOf(initialColorHex) }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    val colorPresets = listOf("#4F46E5", "#8A00FF", "#2E7D32", "#B45309", "#D53F8C")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        validationError = null
+                    },
+                    label = { Text("Subject name *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description (optional)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(text = "Color", fontSize = 12.sp, color = SettingsTextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    colorPresets.forEach { hex ->
+                        val c = Color(android.graphics.Color.parseColor(hex))
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(c)
+                                .border(
+                                    width = if (colorHex.equals(hex, ignoreCase = true)) 2.5.dp else 1.dp,
+                                    color = if (colorHex.equals(hex, ignoreCase = true)) SettingsTextPrimary else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable { colorHex = hex }
+                        )
+                    }
+                }
+                if (validationError != null) {
+                    Text(
+                        text = validationError.orEmpty(),
+                        fontSize = 12.sp,
+                        color = Color(0xFFD93025)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = name.trim()
+                    if (trimmed.isEmpty()) {
+                        validationError = "Subject name is required."
+                    } else {
+                        onConfirm(trimmed, description.trim(), colorHex)
+                    }
+                }
+            ) {
+                Text("Save", color = SettingsPurple, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = SettingsTextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun GroupDetailDialog(
+    group: GroupDto,
+    onDismiss: () -> Unit,
+    onNavigateToGroupDetail: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = group.name, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Invite code: ${group.inviteCode}",
+                    fontWeight = FontWeight.SemiBold,
+                    color = SettingsPurple
+                )
+                Text(
+                    text = "Members: ${group.memberCount} · Pending tasks: ${group.pendingTaskCount}",
+                    fontSize = 13.sp,
+                    color = SettingsTextSecondary
+                )
+                if (!group.subjectName.isNullOrBlank()) {
+                    Text(
+                        text = "Subject: ${group.subjectName}",
+                        fontSize = 13.sp,
+                        color = SettingsTextSecondary
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    onNavigateToGroupDetail()
+                }
+            ) {
+                Text("View Group", color = SettingsPurple, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = SettingsTextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun StatusToastBanner(
+    isLoading: Boolean,
+    statusMessage: String?,
+    onDismiss: () -> Unit
+) {
+    if (!isLoading && statusMessage == null) return
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = SettingsCardBg,
+        border = BorderStroke(1.dp, SettingsPurpleSoft),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (isLoading) "Syncing settings & groups..." else statusMessage.orEmpty(),
+                fontSize = 12.sp,
+                color = if (
+                    statusMessage?.startsWith("HTTP") == true ||
+                    statusMessage?.contains("Failed") == true ||
+                    statusMessage?.contains("Missing") == true
+                ) {
+                    Color(0xFFD93025)
+                } else {
+                    SettingsTextPrimary
+                },
+                modifier = Modifier.weight(1f)
+            )
+            if (!isLoading && statusMessage != null) {
+                Text(
+                    text = "Dismiss",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SettingsPurple,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .clickable { onDismiss() }
+                )
             }
         }
     }
