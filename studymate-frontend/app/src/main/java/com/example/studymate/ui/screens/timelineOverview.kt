@@ -1,22 +1,11 @@
 package com.example.studymate.ui.screens
-import androidx.compose.foundation.layout.IntrinsicSize
+
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -45,13 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.TaskApiClient
+import com.example.studymate.data.TaskDto
+import kotlinx.coroutines.launch
 
 private val TimelinePurplePrimary = Color(0xFF7D00F5)
 private val TimelinePurpleDark = Color(0xFF5D00C4)
@@ -104,23 +90,80 @@ data class TimelineDayItem(
 
 data class TimelineSlotItem(
     val id: Int,
+    val taskId: String = "",
     val time: String,
     val durationLabel: String,
     val title: String,
     val subtitle: String,
     val kind: TimelineKind,
     val isCompleted: Boolean = false,
-    val isHighlighted: Boolean = false
+    val isHighlighted: Boolean = false,
+    val customColor: Color? = null
 )
+
+fun TaskDto.toTimelineSlot(): TimelineSlotItem {
+    val parsedColor = try {
+        Color(android.graphics.Color.parseColor(colorHex))
+    } catch (_: Exception) {
+        TimelinePurplePrimary
+    }
+    val subtitleText = buildString {
+        if (!subjectName.isNullOrBlank()) append(subjectName)
+        if (!dueDate.isNullOrBlank()) {
+            if (isNotEmpty()) append(" · ")
+            append("Due ").append(dueDate)
+        }
+        if (!note.isNullOrBlank()) {
+            if (isNotEmpty()) append(" · ")
+            append(note)
+        }
+    }
+    return TimelineSlotItem(
+        id = taskId.hashCode(),
+        taskId = taskId,
+        time = "Due",
+        durationLabel = priority.replaceFirstChar { it.uppercase() },
+        title = title,
+        subtitle = subtitleText.ifBlank { "No notes" },
+        kind = TimelineKind.SUBJECT,
+        isCompleted = isCompleted,
+        isHighlighted = priority.equals("high", ignoreCase = true),
+        customColor = parsedColor
+    )
+}
 
 @Composable
 fun TimelineScreen(
+    authToken: String = "",
     onSearchClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onAddClick: () -> Unit = {},
     onNavigateHome: () -> Unit = {},
     onNavigateProgress: () -> Unit = {}
 ) {
+    BackHandler {
+        onNavigateHome()
+    }
+
+    val scope = rememberCoroutineScope()
+    var fetchedTasks by remember { mutableStateOf<List<TaskDto>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    fun refreshTasks() {
+        if (authToken.isBlank()) return
+        scope.launch {
+            isLoading = true
+            TaskApiClient.listTasks(authToken).onSuccess { list ->
+                fetchedTasks = list
+            }
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(authToken) {
+        refreshTasks()
+    }
+
     val weekDays = remember {
         listOf(
             TimelineDayItem("Mon", 24, "Monday, 24 June"),
@@ -133,55 +176,12 @@ fun TimelineScreen(
     var selectedDayIndex by remember { mutableIntStateOf(2) }
     var monthLabel by remember { mutableStateOf("June 2025") }
 
-    val slots = remember {
-        mutableStateListOf(
-            TimelineSlotItem(
-                id = 1,
-                time = "08:30",
-                durationLabel = "45 min",
-                title = "Calculus practice",
-                subtitle = "Chapter 8 · Exercise set",
-                kind = TimelineKind.CHECK,
-                isCompleted = true
-            ),
-            TimelineSlotItem(
-                id = 2,
-                time = "10:00",
-                durationLabel = "20 min",
-                title = "Morning break",
-                subtitle = "Recharge and reset",
-                kind = TimelineKind.BREAK,
-                isCompleted = true
-            ),
-            TimelineSlotItem(
-                id = 3,
-                time = "11:15",
-                durationLabel = "60 min",
-                title = "DSA group",
-                subtitle = "Library · Room 204",
-                kind = TimelineKind.GROUP,
-                isCompleted = false,
-                isHighlighted = true
-            ),
-            TimelineSlotItem(
-                id = 4,
-                time = "14:30",
-                durationLabel = "45 min",
-                title = "OOP revision",
-                subtitle = "Inheritance Chapter",
-                kind = TimelineKind.SUBJECT,
-                isCompleted = false
-            ),
-            TimelineSlotItem(
-                id = 5,
-                time = "17:00",
-                durationLabel = "30 min",
-                title = "Focus session",
-                subtitle = "Essay outline · Deep work",
-                kind = TimelineKind.FOCUS,
-                isCompleted = false
-            )
-        )
+    val slots = remember(fetchedTasks) {
+        if (fetchedTasks.isNotEmpty()) {
+            fetchedTasks.map { it.toTimelineSlot() }
+        } else {
+            defaultTimelineSlots
+        }
     }
 
     val completedCount = slots.count { it.isCompleted }
@@ -238,7 +238,9 @@ fun TimelineScreen(
                 // Header: STUDYMATE + Timeline + Search + AM Badge
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -419,7 +421,7 @@ fun TimelineScreen(
                     }
                 }
 
-                // TODAY'S PLAN + Date + Progress Ring (2/5)
+                // TODAY'S PLAN + Date + Progress Ring
                 item {
                     Row(
                         modifier = Modifier
@@ -430,7 +432,7 @@ fun TimelineScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "TODAY'S PLAN",
+                                text = if (fetchedTasks.isNotEmpty()) "YOUR TASKS (${fetchedTasks.size})" else "TODAY'S PLAN",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp,
@@ -452,12 +454,18 @@ fun TimelineScreen(
                 }
 
                 // Timeline Slots List
-                itemsIndexed(slots, key = { _, item -> item.id }) { index, slot ->
+                itemsIndexed(slots, key = { index, item -> item.taskId.ifBlank { item.id.toString() } + index }) { index, slot ->
                     TimelineRowWithAxis(
                         slot = slot,
                         isLast = index == slots.lastIndex,
                         onToggleComplete = {
-                            slots[index] = slot.copy(isCompleted = !slot.isCompleted)
+                            if (authToken.isNotBlank() && slot.taskId.isNotBlank()) {
+                                scope.launch {
+                                    TaskApiClient.toggleTask(authToken, slot.taskId).onSuccess {
+                                        refreshTasks()
+                                    }
+                                }
+                            }
                         }
                     )
                 }
@@ -523,7 +531,7 @@ private fun TimelineRowWithAxis(
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.Top
     ) {
-        // Time column (08:30 / 45 min)
+        // Time column
         Column(
             modifier = Modifier
                 .width(54.dp)
@@ -559,7 +567,7 @@ private fun TimelineRowWithAxis(
                     .clip(CircleShape)
                     .background(
                         if (slot.isHighlighted || slot.isCompleted) {
-                            TimelinePurplePrimary
+                            slot.customColor ?: TimelinePurplePrimary
                         } else {
                             TimelineTextSecondary.copy(alpha = 0.55f)
                         }
@@ -593,7 +601,7 @@ private fun TimelineRowWithAxis(
             TimelineKind.CHECK -> Triple(TimelineMintBg, TimelineMintTint, Icons.Outlined.CheckCircle)
             TimelineKind.BREAK -> Triple(TimelinePeachBg, TimelinePeachTint, Icons.Outlined.Coffee)
             TimelineKind.GROUP -> Triple(TimelinePinkBg, TimelinePurplePrimary, Icons.Outlined.Groups)
-            TimelineKind.SUBJECT -> Triple(TimelinePurpleSoft, TimelinePurplePrimary, Icons.AutoMirrored.Outlined.MenuBook)
+            TimelineKind.SUBJECT -> Triple(slot.customColor?.copy(alpha = 0.15f) ?: TimelinePurpleSoft, slot.customColor ?: TimelinePurplePrimary, Icons.AutoMirrored.Outlined.MenuBook)
             TimelineKind.FOCUS -> Triple(TimelineFocusBg, TimelineFocusTint, Icons.Outlined.CenterFocusStrong)
         }
 
@@ -671,6 +679,55 @@ private fun TimelineRowWithAxis(
         }
     }
 }
+
+private val defaultTimelineSlots = listOf(
+    TimelineSlotItem(
+        id = 1,
+        time = "08:30",
+        durationLabel = "45 min",
+        title = "Calculus practice",
+        subtitle = "Chapter 8 · Exercise set",
+        kind = TimelineKind.CHECK,
+        isCompleted = true
+    ),
+    TimelineSlotItem(
+        id = 2,
+        time = "10:00",
+        durationLabel = "20 min",
+        title = "Morning break",
+        subtitle = "Recharge and reset",
+        kind = TimelineKind.BREAK,
+        isCompleted = true
+    ),
+    TimelineSlotItem(
+        id = 3,
+        time = "11:15",
+        durationLabel = "60 min",
+        title = "DSA group",
+        subtitle = "Library · Room 204",
+        kind = TimelineKind.GROUP,
+        isCompleted = false,
+        isHighlighted = true
+    ),
+    TimelineSlotItem(
+        id = 4,
+        time = "14:30",
+        durationLabel = "45 min",
+        title = "OOP revision",
+        subtitle = "Inheritance Chapter",
+        kind = TimelineKind.SUBJECT,
+        isCompleted = false
+    ),
+    TimelineSlotItem(
+        id = 5,
+        time = "17:00",
+        durationLabel = "30 min",
+        title = "Focus session",
+        subtitle = "Essay outline · Deep work",
+        kind = TimelineKind.FOCUS,
+        isCompleted = false
+    )
+)
 
 @Composable
 private fun TimelineBottomBar(
@@ -751,7 +808,5 @@ private fun TimelineNavItem(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun TimelineScreenPreview() {
-    MaterialTheme {
-        TimelineScreen()
-    }
+    TimelineScreen()
 }

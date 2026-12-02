@@ -47,6 +47,7 @@ import com.example.studymate.data.SettingsManager
 import com.example.studymate.data.TaskManager
 import com.example.studymate.ui.screens.CreateClassScreen
 import com.example.studymate.ui.screens.CreateGroupScreen
+import com.example.studymate.data.ThemeStore
 import com.example.studymate.ui.screens.CreateSubjectScreen
 import com.example.studymate.ui.screens.CreateTaskScreen
 import com.example.studymate.ui.screens.CreateTaskSubjectScreen
@@ -61,6 +62,7 @@ import com.example.studymate.ui.screens.SubjectEditorDialog
 import com.example.studymate.ui.screens.SignInScreen
 import com.example.studymate.ui.screens.SignUpScreen
 import com.example.studymate.ui.screens.TimelineScreen
+import com.example.studymate.ui.theme.StudyMateTheme
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
@@ -83,15 +85,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                StudyMateAuthFlow()
+            val context = LocalContext.current
+            var isDarkMode by remember { mutableStateOf(ThemeStore.loadDarkMode(context)) }
+
+            StudyMateTheme(darkTheme = isDarkMode) {
+                StudyMateAuthFlow(
+                    isDarkMode = isDarkMode,
+                    onDarkModeChanged = { dark ->
+                        isDarkMode = dark
+                        ThemeStore.saveDarkMode(context, dark)
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StudyMateAuthFlow() {
+private fun StudyMateAuthFlow(
+    isDarkMode: Boolean = false,
+    onDarkModeChanged: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -238,6 +252,8 @@ private fun StudyMateAuthFlow() {
                 SettingsScreen(
                     subjects = settingsManager.uiSubjects,
                     groups = settingsManager.uiGroups,
+                    initialDarkMode = isDarkMode,
+                    onDarkModeChanged = onDarkModeChanged,
                     onBackClick = { route = AppRoute.DASHBOARD },
                     onTaskRemindersClick = { route = AppRoute.REMINDER_SETTINGS },
                     onAddSubjectClick = {
@@ -336,6 +352,7 @@ private fun StudyMateAuthFlow() {
 
         AppRoute.TIMELINE -> {
             TimelineScreen(
+                authToken = savedSession?.token.orEmpty(),
                 onNavigateHome = { route = AppRoute.DASHBOARD },
                 onAddClick = { route = AppRoute.CREATE_TASK }
             )
@@ -611,5 +628,13 @@ private fun AuthResponseBanner(
                 }
             }
         }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun StudyMateAuthFlowPreview() {
+    MaterialTheme {
+        StudyMateAuthFlow()
     }
 }

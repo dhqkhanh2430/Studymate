@@ -30,9 +30,6 @@ import com.example.studymate.data.TaskCountsDto
 
 val PurplePrimary = Color(0xFF8B1DF6)
 val PurpleLightBg = Color(0xFFF5EEFF)
-val TextDark = Color(0xFF141118)
-val TextGray = Color(0xFF7A7485)
-val CardBorder = Color(0xFFF0EDF5)
 
 data class QuickActionItem(
     val title: String,
@@ -56,6 +53,9 @@ fun HomeScreen(
     onNavigateToFocusMode: () -> Unit = {},
     onNavigateToStats: () -> Unit = {}
 ) {
+    val textDark = MaterialTheme.colorScheme.onBackground
+    val textGray = MaterialTheme.colorScheme.onSurfaceVariant
+
     val displayName = session?.user?.fullName?.ifBlank { session.user.username }
         ?.takeIf { it.isNotBlank() } ?: "Hưng"
 
@@ -102,7 +102,7 @@ fun HomeScreen(
     )
 
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             HomeBottomBar(
                 onHomeClick = { },
@@ -128,21 +128,21 @@ fun HomeScreen(
                 Column {
                     Text(text = "STUDYMATE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary, letterSpacing = 1.sp)
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "Good morning, $displayName", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(text = "Good morning, $displayName", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = textDark)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFFFF8EB))
-                            .border(1.dp, Color(0xFFFEEBC8), RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFED8936), modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "$streakCount", fontWeight = FontWeight.Bold, color = TextDark, fontSize = 14.sp)
+                        Text(text = "$streakCount", fontWeight = FontWeight.Bold, color = textDark, fontSize = 14.sp)
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Box(
@@ -234,8 +234,8 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = "Quick actions", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Text(text = "Everything you need, right here", fontSize = 13.sp, color = TextGray)
+                    Text(text = "Quick actions", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = textDark)
+                    Text(text = "Everything you need, right here", fontSize = 13.sp, color = textGray)
                 }
                 Text(text = "Edit", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PurplePrimary, modifier = Modifier.clickable { })
             }
@@ -281,8 +281,8 @@ fun QuickActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {
@@ -296,9 +296,9 @@ fun QuickActionCard(
             Icon(item.icon, contentDescription = null, tint = item.iconTint, modifier = Modifier.size(20.dp))
         }
         Spacer(modifier = Modifier.height(14.dp))
-        Text(text = item.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark, maxLines = 1)
+        Text(text = item.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         Spacer(modifier = Modifier.height(2.dp))
-        Text(text = item.subtitle, fontSize = 11.sp, color = TextGray, maxLines = 1)
+        Text(text = item.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -308,7 +308,7 @@ fun HomeBottomBar(
     onTimelineClick: () -> Unit = {},
     onProgressClick: () -> Unit = {}
 ) {
-    NavigationBar(containerColor = Color.White, tonalElevation = 8.dp) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 8.dp) {
         NavigationBarItem(
             selected = true,
             onClick = onHomeClick,

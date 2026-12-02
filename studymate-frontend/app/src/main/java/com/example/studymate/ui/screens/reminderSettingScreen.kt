@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -86,6 +89,10 @@ fun ReminderSettingsScreen(
     onBellClick: () -> Unit = {},
     onSaveSettings: (enabled: Boolean, timings: List<String>) -> Unit = { _, _ -> }
 ) {
+    BackHandler {
+        onBackClick()
+    }
+
     var remindersEnabled by remember { mutableStateOf(true) }
     var nextId by remember { mutableStateOf(3) }
     val reminderRules = remember {
@@ -118,46 +125,38 @@ fun ReminderSettingsScreen(
             ) {
                 // Top Bar
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    IconButton(
+                        onClick = onBackClick,
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBackClick),
-                        shape = CircleShape,
-                        color = ReminderCardWhite,
-                        border = BorderStroke(1.dp, ReminderCardBorder)
+                            .background(ReminderCardWhite, CircleShape)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Back",
-                                tint = ReminderTextPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ReminderTextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
 
-                    Surface(
+                    IconButton(
+                        onClick = onBellClick,
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBellClick),
-                        shape = CircleShape,
-                        color = ReminderCardWhite,
-                        border = BorderStroke(1.dp, ReminderCardBorder)
+                            .background(ReminderCardWhite, CircleShape)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.NotificationsNone,
-                                contentDescription = "Notification status",
-                                tint = ReminderPurplePrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsNone,
+                            contentDescription = "Notification status",
+                            tint = ReminderPurplePrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
 
