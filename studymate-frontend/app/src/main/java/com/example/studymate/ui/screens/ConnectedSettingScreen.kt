@@ -66,6 +66,8 @@ fun SubjectDto.toSubjectItemUi(): SubjectItemUi {
 @Composable
 fun ConnectedSettingsScreen(
     authToken: String,
+    isDarkMode: Boolean = false,
+    onDarkModeChanged: (Boolean) -> Unit = {},
     onBackClick: () -> Unit = {},
     onNavigateToReminderSettings: () -> Unit = {},
     groups: List<StudyGroupItemUi> = emptyList()
@@ -78,6 +80,7 @@ fun ConnectedSettingsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedSubjectForMenu by remember { mutableStateOf<SubjectDto?>(null) }
     var editingSubject by remember { mutableStateOf<SubjectDto?>(null) }
+    var showReminderSettings by remember { mutableStateOf(false) }
 
     fun refreshSubjects() {
         if (authToken.isBlank()) {
@@ -106,63 +109,75 @@ fun ConnectedSettingsScreen(
         subjectDtos.map { it.toSubjectItemUi() }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        SettingsScreen(
-            subjects = uiSubjects,
-            groups = groups,
-            onBackClick = onBackClick,
-            onTaskRemindersClick = onNavigateToReminderSettings,
-            onAddSubjectClick = {
-                statusMessage = null
-                showCreateDialog = true
-            },
-            onSubjectMenuClick = { item ->
-                selectedSubjectForMenu = subjectDtos.find { it.subjectId == item.id }
-            }
+    if (showReminderSettings) {
+        ReminderSettingsScreen(
+            onBackClick = { showReminderSettings = false },
+            onSaveSettings = { _, _ -> showReminderSettings = false }
         )
+    } else {
+        Box(modifier = Modifier.fillMaxSize()) {
+            SettingsScreen(
+                subjects = uiSubjects,
+                groups = groups,
+                initialDarkMode = isDarkMode,
+                onDarkModeChanged = onDarkModeChanged,
+                onBackClick = onBackClick,
+                onTaskRemindersClick = {
+                    showReminderSettings = true
+                    onNavigateToReminderSettings()
+                },
+                onAddSubjectClick = {
+                    statusMessage = null
+                    showCreateDialog = true
+                },
+                onSubjectMenuClick = { item ->
+                    selectedSubjectForMenu = subjectDtos.find { it.subjectId == item.id }
+                }
+            )
 
-        if (isLoading || statusMessage != null) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = ConnectedCardBg,
-                border = BorderStroke(1.dp, ConnectedPurpleSoft),
-                shadowElevation = 4.dp
-            ) {
-                Row(
+            if (isLoading || statusMessage != null) {
+                Surface(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = ConnectedCardBg,
+                    border = BorderStroke(1.dp, ConnectedPurpleSoft),
+                    shadowElevation = 4.dp
                 ) {
-                    Text(
-                        text = if (isLoading) "Syncing subjects..." else statusMessage.orEmpty(),
-                        fontSize = 12.sp,
-                        color = if (
-                            statusMessage?.startsWith("HTTP") == true ||
-                            statusMessage?.contains("Failed") == true ||
-                            statusMessage?.contains("Missing") == true
-                        ) {
-                            Color(0xFFD93025)
-                        } else {
-                            ConnectedTextPrimary
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (!isLoading && statusMessage != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "Dismiss",
+                            text = if (isLoading) "Syncing subjects..." else statusMessage.orEmpty(),
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ConnectedPurple,
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .clickable { statusMessage = null }
+                            color = if (
+                                statusMessage?.startsWith("HTTP") == true ||
+                                statusMessage?.contains("Failed") == true ||
+                                statusMessage?.contains("Missing") == true
+                            ) {
+                                Color(0xFFD93025)
+                            } else {
+                                ConnectedTextPrimary
+                            },
+                            modifier = Modifier.weight(1f)
                         )
+                        if (!isLoading && statusMessage != null) {
+                            Text(
+                                text = "Dismiss",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ConnectedPurple,
+                                modifier = Modifier
+                                    .padding(start = 12.dp)
+                                    .clickable { statusMessage = null }
+                            )
+                        }
                     }
                 }
             }

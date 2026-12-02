@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Notifications
@@ -99,6 +102,10 @@ fun SettingsScreen(
     onTaskRemindersClick: () -> Unit = {},
     onGroupUpdatesChanged: (Boolean) -> Unit = {}
 ) {
+    BackHandler {
+        onBackClick()
+    }
+
     var isDarkMode by remember { mutableStateOf(initialDarkMode) }
     var taskReminders by remember { mutableStateOf(initialTaskReminders) }
     var groupUpdates by remember { mutableStateOf(initialGroupUpdates) }
@@ -125,27 +132,27 @@ fun SettingsScreen(
             ) {
                 // Top Bar: Back (<), Title ("Settings"), Gear Icon
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.size(42.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFF6F0FF),
-                        border = BorderStroke(1.dp, Color(0xFFEAE0FA))
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(Color(0xFFF6F0FF), RoundedCornerShape(14.dp))
+                            .border(1.dp, Color(0xFFEAE0FA), RoundedCornerShape(14.dp))
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
-                                contentDescription = "Back",
-                                tint = SettingsTextPrimary,
-                                modifier = Modifier
-                                    .size(17.dp)
-                                    .offset(x = 2.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                            contentDescription = "Back",
+                            tint = SettingsTextPrimary,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .offset(x = 2.dp)
+                        )
                     }
 
                     Text(
@@ -303,16 +310,11 @@ fun SettingsScreen(
                                 color = SettingsDivider
                             )
 
-                            // Task reminders
-                            PreferenceToggleRow(
+                            // Task reminders - Navigation Row
+                            PreferenceNavigationRow(
                                 icon = Icons.Outlined.Notifications,
                                 title = "Task reminders",
-                                subtitle = "Before tasks are due",
-                                checked = taskReminders,
-                                onCheckedChange = { checked ->
-                                    taskReminders = checked
-                                    onTaskRemindersChanged(checked)
-                                },
+                                subtitle = "Configure timing & alerts",
                                 onClick = onTaskRemindersClick
                             )
 
@@ -409,7 +411,7 @@ private fun SubjectRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Outlined.Description,
+                icon = item.iconTint.let { Icons.Outlined.Description },
                 tint = item.iconTint,
                 bg = item.iconBg
             )
@@ -607,18 +609,70 @@ private fun AppearanceSegmentedControl(
 }
 
 @Composable
+private fun PreferenceNavigationRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.Transparent
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                SettingsIconBadge(
+                    icon = icon,
+                    tint = SettingsPurple,
+                    bg = SettingsPurpleSoft
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SettingsTextPrimary
+                    )
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.sp,
+                        color = SettingsTextSecondary
+                    )
+                }
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                contentDescription = "Open $title settings",
+                tint = SettingsTextSecondary,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun PreferenceToggleRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    onClick: (() -> Unit)? = null
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -728,5 +782,24 @@ private val defaultStudyGroups = listOf(
 fun SettingsScreenPreview() {
     MaterialTheme {
         SettingsScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SettingsToReminderInteractivePreview() {
+    var showReminderSettings by remember { mutableStateOf(false) }
+
+    MaterialTheme {
+        if (showReminderSettings) {
+            ReminderSettingsScreen(
+                onBackClick = { showReminderSettings = false },
+                onSaveSettings = { _, _ -> showReminderSettings = false }
+            )
+        } else {
+            SettingsScreen(
+                onTaskRemindersClick = { showReminderSettings = true }
+            )
+        }
     }
 }

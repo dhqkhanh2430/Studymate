@@ -1,5 +1,7 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,9 +31,10 @@ import com.example.studymate.R
 import com.example.studymate.data.SubjectApiClient
 import com.example.studymate.data.SubjectDto
 import com.example.studymate.data.TaskApiClient
-import com.example.studymate.ui.theme.StudyMateTheme
+import com.example.studymate.ui.theme.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Calendar
 
 @Composable
 fun CreateTaskSubjectScreen(
@@ -52,9 +56,10 @@ fun CreateTaskSubjectScreen(
         onBackClick()
     }
 
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var taskName by remember { mutableStateOf("") }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Subject, 1: Group
     var subjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
     var selectedSubject by remember { mutableStateOf<SubjectDto?>(null) }
     var dueDate by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -64,6 +69,41 @@ fun CreateTaskSubjectScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showSubjectMenu by remember { mutableStateOf(false) }
+
+    // Date & Time Picker Dialogs
+    val calendar = Calendar.getInstance()
+    val initialYear = calendar.get(Calendar.YEAR)
+    val initialMonth = calendar.get(Calendar.MONTH)
+    val initialDay = calendar.get(Calendar.DAY_OF_MONTH)
+
+    val datePickerDialog = remember(context) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
+                dueDate = selectedDate.toString() // Format: YYYY-MM-DD
+            },
+            initialYear,
+            initialMonth,
+            initialDay
+        )
+    }
+
+    val timePickerDialog = remember(context) {
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val isPm = hourOfDay >= 12
+                val hour12 = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
+                val minuteFormatted = String.format(java.util.Locale.getDefault(), "%02d", minute)
+                val amPm = if (isPm) "PM" else "AM"
+                time = "$hour12:$minuteFormatted $amPm"
+            },
+            17,
+            0,
+            false
+        )
+    }
 
     LaunchedEffect(authToken) {
         if (authToken.isNotBlank()) {
@@ -83,7 +123,7 @@ fun CreateTaskSubjectScreen(
             return
         }
         val targetSubject = selectedSubject
-        if (targetSubject == null) {
+        if (targetSubject == null && selectedTab == 0) {
             errorMessage = "No subject selected. Please create a subject first!"
             return
         }
@@ -92,19 +132,25 @@ fun CreateTaskSubjectScreen(
             return
         }
 
+        val subjectId = targetSubject?.subjectId ?: subjectsList.firstOrNull()?.subjectId.orEmpty()
+        if (subjectId.isBlank()) {
+            errorMessage = "No subject available for this task. Please create a subject first!"
+            return
+        }
+
         scope.launch {
             isLoading = true
             errorMessage = null
             TaskApiClient.createTask(
                 token = authToken,
-                subjectId = targetSubject.subjectId,
+                subjectId = subjectId,
                 title = trimmedTaskName,
                 dueDate = dueDate.trim(),
                 note = notes.trim().ifBlank { null },
                 priority = priority.lowercase()
             ).onSuccess {
                 isLoading = false
-                onCreateTaskClick(trimmedTaskName, targetSubject.name, dueDate, time, priority, notes)
+                onCreateTaskClick(trimmedTaskName, targetSubject?.name ?: "General", dueDate, time, priority, notes)
                 onTaskCreated()
             }.onFailure { err ->
                 isLoading = false
@@ -158,40 +204,48 @@ fun CreateTaskSubjectScreen(
                 onTabSelected = { selectedTab = it }
             )
 
-            Box {
-                ChooseSubjectSection(
-                    selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
-                    onSubjectClick = { showSubjectMenu = true }
-                )
+            if (selectedTab == 0) {
+                Box {
+                    ChooseSubjectSection(
+                        selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
+                        onSubjectClick = { showSubjectMenu = true }
+                    )
 
-                DropdownMenu(
-                    expanded = showSubjectMenu,
-                    onDismissRequest = { showSubjectMenu = false }
-                ) {
-                    if (subjectsList.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("No subjects available (Create one first)") },
-                            onClick = { showSubjectMenu = false }
-                        )
-                    } else {
-                        subjectsList.forEach { sub ->
+                    DropdownMenu(
+                        expanded = showSubjectMenu,
+                        onDismissRequest = { showSubjectMenu = false }
+                    ) {
+                        if (subjectsList.isEmpty()) {
                             DropdownMenuItem(
-                                text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
-                                onClick = {
-                                    selectedSubject = sub
-                                    errorMessage = null
-                                    showSubjectMenu = false
-                                }
+                                text = { Text("No subjects available (Create one first)") },
+                                onClick = { showSubjectMenu = false }
                             )
+                        } else {
+                            subjectsList.forEach { sub ->
+                                DropdownMenuItem(
+                                    text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = {
+                                        selectedSubject = sub
+                                        errorMessage = null
+                                        showSubjectMenu = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+            } else {
+                ChooseSubjectSection(
+                    selectedSubject = "Group Study Task",
+                    onSubjectClick = { }
+                )
             }
 
             DateTimeSection(
                 dueDate = dueDate,
                 time = time,
-                onDueDateClick = { }
+                onDueDateClick = { datePickerDialog.show() },
+                onTimeClick = { timePickerDialog.show() }
             )
 
             PrioritySection(

@@ -17,11 +17,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.ui.theme.PurplePrimary
+import com.example.studymate.ui.theme.TextDark
+import com.example.studymate.ui.theme.TextGray
 
 @Composable
 fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
     var taskName by remember { mutableStateOf("Review presentation slides") }
-    var selectedTab by remember { mutableStateOf(1) } // 0: Subject, 1: Group
+    var selectedTab by remember { mutableIntStateOf(1) } // 0: Subject, 1: Group
     var priority by remember { mutableStateOf("Medium") }
     var notes by remember { mutableStateOf("") }
 
@@ -31,6 +34,7 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
