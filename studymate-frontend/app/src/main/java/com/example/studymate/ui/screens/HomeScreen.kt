@@ -49,6 +49,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit = {},
     onNavigateToTimeline: () -> Unit = {},
     onNavigateToCreateTask: () -> Unit = {},
+    onNavigateToCreateClass: () -> Unit = {},
     onNavigateToCreateGroup: () -> Unit = {},
     onNavigateToCreateSubject: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
@@ -90,6 +91,7 @@ fun HomeScreen(
     val quickActions = listOf(
         QuickActionItem("Timeline", "View your day", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Create task", "Plan something", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
+        QuickActionItem("Create class", "Schedule a class", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Groups", "Study together", Icons.Outlined.Groups, Color(0xFFD53F8C), Color(0xFFFFF5F7)),
         QuickActionItem("Create subject", "Add a new subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
         QuickActionItem("Assistant", "Ask StudyMate", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
@@ -255,6 +257,7 @@ fun HomeScreen(
                                 "Settings" -> onNavigateToSettings()
                                 "Timeline" -> onNavigateToTimeline()
                                 "Create task" -> onNavigateToCreateTask()
+                                "Create class" -> onNavigateToCreateClass()
                                 "Groups" -> onNavigateToCreateGroup()
                                 "Create subject" -> onNavigateToCreateSubject()
                                 "Assistant" -> onNavigateToAssistant()

@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from database import get_current_user_id, subjects_col, tasks_col
+from database import classes_col, get_current_user_id, subjects_col, tasks_col
 
 router = APIRouter(prefix="/api/subjects", tags=["Subjects"])
 
@@ -134,10 +134,12 @@ def delete_subject(
     if deleted.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Subject not found")
 
-    #Cascade-delete any tasks linked to this subject
+    #Cascade-delete any tasks and classes linked to this subject
     tasks_deleted = tasks_col.delete_many({"userId": user_id, "subjectId": subject_id})
+    classes_deleted = classes_col.delete_many({"userId": user_id, "subjectId": subject_id})
 
     return {
         "message": "Subject deleted",
         "deletedTasksCount": tasks_deleted.deleted_count,
+        "deletedClassesCount": classes_deleted.deleted_count,
     }

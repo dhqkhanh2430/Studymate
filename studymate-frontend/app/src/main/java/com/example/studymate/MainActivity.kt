@@ -40,10 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AuthApiClient
 import com.example.studymate.data.AuthSessionStore
+import com.example.studymate.data.ClassManager
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.PersistedSession
 import com.example.studymate.data.SettingsManager
 import com.example.studymate.data.TaskManager
+import com.example.studymate.ui.screens.CreateClassScreen
 import com.example.studymate.ui.screens.CreateGroupScreen
 import com.example.studymate.ui.screens.CreateSubjectScreen
 import com.example.studymate.ui.screens.CreateTaskScreen
@@ -69,6 +71,7 @@ private enum class AppRoute {
     REMINDER_SETTINGS,
     TIMELINE,
     CREATE_TASK,
+    CREATE_CLASS,
     CREATE_SUBJECT,
     GROUPS,
     GROUP_DETAIL,
@@ -213,6 +216,7 @@ private fun StudyMateAuthFlow() {
                 onNavigateToSettings = { route = AppRoute.SETTINGS },
                 onNavigateToTimeline = { route = AppRoute.TIMELINE },
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
+                onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
             )
@@ -370,6 +374,47 @@ private fun StudyMateAuthFlow() {
                 onSwitchToGroupTab = { route = AppRoute.CREATE_GROUP_TASK },
                 onCreateTaskClick = {
                     taskManager.createSubjectTask {
+                        route = AppRoute.DASHBOARD
+                    }
+                }
+            )
+        }
+
+        AppRoute.CREATE_CLASS -> {
+            val classManager = remember(savedSession?.token) {
+                ClassManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token) {
+                classManager.loadSubjects()
+            }
+
+            CreateClassScreen(
+                className = classManager.className,
+                onClassNameChange = { classManager.className = it },
+                subjectsList = classManager.subjectsList,
+                selectedSubject = classManager.selectedSubject,
+                onSelectSubject = { classManager.selectedSubject = it },
+                selectedTime = classManager.selectedTime,
+                onTimeChange = { classManager.selectedTime = it },
+                selectedDays = classManager.selectedDays,
+                onDayToggle = { index ->
+                    classManager.selectedDays = if (index in classManager.selectedDays) {
+                        classManager.selectedDays - index
+                    } else {
+                        classManager.selectedDays + index
+                    }
+                },
+                repeatWeekly = classManager.repeatWeekly,
+                onToggleRepeat = { classManager.repeatWeekly = !classManager.repeatWeekly },
+                isLoading = classManager.isCreateClassLoading,
+                errorMessage = classManager.createClassError,
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onCreateClassClick = {
+                    classManager.createClass {
                         route = AppRoute.DASHBOARD
                     }
                 }
