@@ -18,6 +18,7 @@ from database import (
 )
 from routers.subjects import router as subjects_router
 from routers.tasks import router as tasks_router
+from routers.reminders import router as reminders_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -31,6 +32,7 @@ app.add_middleware(
 
 app.include_router(subjects_router)
 app.include_router(tasks_router)
+app.include_router(reminders_router)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 #Request schemas
@@ -154,7 +156,7 @@ def register(req: RegisterRequest):
         "pushEnabled": True,
         "emailEnabled": True,
         "inAppEnabled": True,
-        "defaultOffsetsMinutes": [1440, 60],
+        "defaultOffsetsMinutes": [10080, 4320, 1440, 60],
     })
 
     #Issue initial SessionToken so user is logged in immediately after registration 

@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 studymate-backend/.env
+studymate-backend/firebase-key.json
 .idea/
 # JVM crash / memory dumps
 hs_err_pid*.log
