@@ -42,7 +42,7 @@ data class UpcomingTasksResponseDto(
 )
 
 object TaskApiClient {
-    private const val BASE_URL = "https://studymate-jwx2.onrender.com"
+    private const val BASE_URL =  "https://studymate-jwx2.onrender.com"
 
     suspend fun listTasks(token: String, subjectId: String? = null): Result<List<TaskDto>> =
         withContext(Dispatchers.IO) {

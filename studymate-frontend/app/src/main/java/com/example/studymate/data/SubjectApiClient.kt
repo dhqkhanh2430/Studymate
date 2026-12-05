@@ -21,6 +21,7 @@ data class SubjectDto(
 
 object SubjectApiClient {
     private const val BASE_URL = "https://studymate-jwx2.onrender.com"
+   
 
     suspend fun listSubjects(token: String): Result<List<SubjectDto>> =
         withContext(Dispatchers.IO) {
