@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.SubjectApiClient
 import com.example.studymate.data.SubjectDto
+import com.example.studymate.data.SubjectItemUi
+import com.example.studymate.data.StudyGroupItemUi
+import com.example.studymate.data.toSubjectItemUi
 import kotlinx.coroutines.launch
 
 private val ConnectedPurple = Color(0xFF8A00FF)
@@ -42,26 +45,6 @@ private val ConnectedPurpleSoft = Color(0xFFF3E8FF)
 private val ConnectedCardBg = Color(0xFFFFFFFF)
 private val ConnectedTextPrimary = Color(0xFF14111A)
 private val ConnectedTextSecondary = Color(0xFF7A7587)
-
-fun SubjectDto.toSubjectItemUi(): SubjectItemUi {
-    val parsedColor = try {
-        Color(android.graphics.Color.parseColor(colorHex))
-    } catch (_: Exception) {
-        ConnectedPurple
-    }
-    val taskLabel = if (totalCount > 0) {
-        "$pendingCount pending · $totalCount tasks"
-    } else {
-        description?.takeIf { it.isNotBlank() } ?: "0 tasks"
-    }
-    return SubjectItemUi(
-        id = subjectId,
-        name = name,
-        taskCountText = taskLabel,
-        iconTint = parsedColor,
-        iconBg = parsedColor.copy(alpha = 0.14f)
-    )
-}
 
 @Composable
 fun ConnectedSettingsScreen(
@@ -278,90 +261,4 @@ fun ConnectedSettingsScreen(
             }
         )
     }
-}
-
-@Composable
-private fun SubjectEditorDialog(
-    title: String,
-    initialName: String,
-    initialDescription: String,
-    initialColorHex: String,
-    onDismiss: () -> Unit,
-    onConfirm: (name: String, description: String, colorHex: String) -> Unit
-) {
-    var name by remember { mutableStateOf(initialName) }
-    var description by remember { mutableStateOf(initialDescription) }
-    var colorHex by remember { mutableStateOf(initialColorHex) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    val colorPresets = listOf("#4F46E5", "#8A00FF", "#2E7D32", "#B45309", "#D53F8C")
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        validationError = null
-                    },
-                    label = { Text("Subject name *") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Description (optional)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(text = "Color", fontSize = 12.sp, color = ConnectedTextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    colorPresets.forEach { hex ->
-                        val c = Color(android.graphics.Color.parseColor(hex))
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(c)
-                                .border(
-                                    width = if (colorHex.equals(hex, ignoreCase = true)) 2.5.dp else 1.dp,
-                                    color = if (colorHex.equals(hex, ignoreCase = true)) ConnectedTextPrimary else Color.Transparent,
-                                    shape = CircleShape
-                                )
-                                .clickable { colorHex = hex }
-                        )
-                    }
-                }
-                if (validationError != null) {
-                    Text(
-                        text = validationError.orEmpty(),
-                        fontSize = 12.sp,
-                        color = Color(0xFFD93025)
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val trimmed = name.trim()
-                    if (trimmed.isEmpty()) {
-                        validationError = "Subject name is required."
-                    } else {
-                        onConfirm(trimmed, description.trim(), colorHex)
-                    }
-                }
-            ) {
-                Text("Save", color = ConnectedPurple, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = ConnectedTextSecondary)
-            }
-        }
-    )
 }

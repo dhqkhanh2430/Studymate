@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.ui.theme.*
 import com.example.studymate.data.GroupApiClient
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.GroupMemberDto
