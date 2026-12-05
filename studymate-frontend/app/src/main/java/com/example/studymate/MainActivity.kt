@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,13 +40,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AuthApiClient
 import com.example.studymate.data.AuthSessionStore
+import com.example.studymate.data.ClassManager
+import com.example.studymate.data.GroupDto
 import com.example.studymate.data.PersistedSession
 import com.example.studymate.data.ThemeStore
-import com.example.studymate.ui.screens.ConnectedSettingsScreen
+import com.example.studymate.data.SettingsManager
+import com.example.studymate.data.TaskManager
+
+import com.example.studymate.ui.screens.CreateClassScreen
+import com.example.studymate.ui.screens.CreateGroupScreen
 import com.example.studymate.ui.screens.CreateSubjectScreen
+import com.example.studymate.ui.screens.CreateTaskScreen
 import com.example.studymate.ui.screens.CreateTaskSubjectScreen
+import com.example.studymate.ui.screens.GroupDetailDialog
+import com.example.studymate.ui.screens.GroupDetailScreen
+import com.example.studymate.ui.screens.GroupsScreen
 import com.example.studymate.ui.screens.HomeScreen
 import com.example.studymate.ui.screens.ReminderSettingsScreen
+import com.example.studymate.ui.screens.SettingsScreen
+import com.example.studymate.ui.screens.StatusToastBanner
+import com.example.studymate.ui.screens.SubjectEditorDialog
 import com.example.studymate.ui.screens.SignInScreen
 import com.example.studymate.ui.screens.SignUpScreen
 import com.example.studymate.ui.screens.TimelineScreen
@@ -58,7 +74,12 @@ private enum class AppRoute {
     REMINDER_SETTINGS,
     TIMELINE,
     CREATE_TASK,
-    CREATE_SUBJECT
+    CREATE_CLASS,
+    CREATE_SUBJECT,
+    GROUPS,
+    GROUP_DETAIL,
+    CREATE_GROUP,
+    CREATE_GROUP_TASK
 }
 
 class MainActivity : ComponentActivity() {
@@ -96,6 +117,8 @@ private fun StudyMateAuthFlow(
     var isLoading by remember { mutableStateOf(false) }
     var jsonResponseText by remember { mutableStateOf<String?>(null) }
     var apiErrorText by remember { mutableStateOf<String?>(null) }
+    var selectedGroup by remember { mutableStateOf<GroupDto?>(null) }
+    var selectedGroupIdForTask by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(savedSession?.token) {
         val token = savedSession?.token.orEmpty()
@@ -208,20 +231,146 @@ private fun StudyMateAuthFlow(
                 onNavigateToSettings = { route = AppRoute.SETTINGS },
                 onNavigateToTimeline = { route = AppRoute.TIMELINE },
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
+                onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
+                onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
             )
         }
 
         AppRoute.SETTINGS -> {
-            ConnectedSettingsScreen(
-                authToken = savedSession?.token.orEmpty(),
-                isDarkMode = isDarkMode,
-                onDarkModeChanged = onDarkModeChanged,
-                onBackClick = { route = AppRoute.DASHBOARD },
-                onNavigateToReminderSettings = {
-                    route = AppRoute.REMINDER_SETTINGS
-                }
-            )
+
+            val settingsManager = remember(savedSession?.token) {
+                SettingsManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token) {
+                settingsManager.refreshData()
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                SettingsScreen(
+                    subjects = settingsManager.uiSubjects,
+                    groups = settingsManager.uiGroups,
+                    initialDarkMode = isDarkMode,
+                    onDarkModeChanged = onDarkModeChanged,
+                    onBackClick = { route = AppRoute.DASHBOARD },
+                    onTaskRemindersClick = {
+                        route = AppRoute.REMINDER_SETTINGS
+                    },
+                    onAddSubjectClick = {
+                        settingsManager.statusMessage = null
+                        settingsManager.showCreateDialog = true
+                    },
+                    onSubjectMenuClick = { item ->
+                        settingsManager.selectedSubjectForMenu =
+                            settingsManager.subjectDtos.find {
+                                it.subjectId == item.id
+                            }
+                    },
+                    onAddGroupClick = {
+                        route = AppRoute.CREATE_GROUP
+                    },
+                    onGroupMenuClick = { item ->
+                        settingsManager.selectedGroupForMenu =
+                            settingsManager.groupDtos.find {
+                                it.groupId == item.id
+                            }
+                    }
+                )
+
+                StatusToastBanner(
+                    isLoading = settingsManager.isLoading,
+                    statusMessage = settingsManager.statusMessage,
+                    onDismiss = {
+                        settingsManager.statusMessage = null
+                    }
+                )
+            }
+
+            if (settingsManager.showCreateDialog) {
+                SubjectEditorDialog(
+                    title = "New Subject",
+                    initialName = "",
+                    initialDescription = "",
+                    initialColorHex = "#4F46E5",
+                    onDismiss = {
+                        settingsManager.showCreateDialog = false
+                    },
+                    onConfirm = { name, desc, colorHex ->
+                        settingsManager.createSubject(name, desc, colorHex)
+                    }
+                )
+            }
+
+            settingsManager.selectedSubjectForMenu?.let { target ->
+                AlertDialog(
+                    onDismissRequest = {
+                        settingsManager.selectedSubjectForMenu = null
+                    },
+                    title = {
+                        Text(text = target.name, fontWeight = FontWeight.Bold)
+                    },
+                    text = {
+                        Text(text = "Choose an action for this subject:")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                settingsManager.selectedSubjectForMenu = null
+                                settingsManager.editingSubject = target
+                            }
+                        ) {
+                            Text("Edit", color = Color(0xFF8A00FF))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                settingsManager.deleteSubject(target.subjectId)
+                            }
+                        ) {
+                            Text("Delete", color = Color(0xFFD93025))
+                        }
+                    }
+                )
+            }
+
+            settingsManager.editingSubject?.let { target ->
+                SubjectEditorDialog(
+                    title = "Edit Subject",
+                    initialName = target.name,
+                    initialDescription = target.description.orEmpty(),
+                    initialColorHex = target.colorHex,
+                    onDismiss = {
+                        settingsManager.editingSubject = null
+                    },
+                    onConfirm = { name, desc, colorHex ->
+                        settingsManager.updateSubject(
+                            target.subjectId,
+                            name,
+                            desc,
+                            colorHex
+                        )
+                    }
+                )
+            }
+
+            settingsManager.selectedGroupForMenu?.let { targetGroup ->
+                GroupDetailDialog(
+                    group = targetGroup,
+                    onDismiss = {
+                        settingsManager.selectedGroupForMenu = null
+                    },
+                    onNavigateToGroupDetail = {
+                        selectedGroup = targetGroup
+                        settingsManager.selectedGroupForMenu = null
+                        route = AppRoute.GROUP_DETAIL
+                    }
+                )
+            }
         }
 
         AppRoute.REMINDER_SETTINGS -> {
@@ -239,11 +388,82 @@ private fun StudyMateAuthFlow(
         }
 
         AppRoute.CREATE_TASK -> {
+            val taskManager = remember(savedSession?.token) {
+                TaskManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token) {
+                taskManager.loadSubjects()
+            }
+
             CreateTaskSubjectScreen(
-                authToken = savedSession?.token.orEmpty(),
+                taskName = taskManager.subjectTaskName,
+                onTaskNameChange = { taskManager.subjectTaskName = it },
+                subjectsList = taskManager.subjectsList,
+                selectedSubject = taskManager.selectedSubject,
+                onSelectSubject = { taskManager.selectedSubject = it },
+                dueDate = taskManager.subjectDueDate,
+                onDueDateChange = { taskManager.subjectDueDate = it },
+                time = taskManager.subjectTime,
+                onTimeChange = { taskManager.subjectTime = it },
+                priority = taskManager.subjectPriority,
+                onPriorityChange = { taskManager.subjectPriority = it },
+                notes = taskManager.subjectNotes,
+                onNotesChange = { taskManager.subjectNotes = it },
+                isLoading = taskManager.isSubjectTaskLoading,
+                errorMessage = taskManager.subjectTaskError,
                 onBackClick = { route = AppRoute.DASHBOARD },
                 onCloseClick = { route = AppRoute.DASHBOARD },
-                onTaskCreated = { route = AppRoute.DASHBOARD }
+                onSwitchToGroupTab = { route = AppRoute.CREATE_GROUP_TASK },
+                onCreateTaskClick = {
+                    taskManager.createSubjectTask {
+                        route = AppRoute.DASHBOARD
+                    }
+                }
+            )
+        }
+
+        AppRoute.CREATE_CLASS -> {
+            val classManager = remember(savedSession?.token) {
+                ClassManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token) {
+                classManager.loadSubjects()
+            }
+
+            CreateClassScreen(
+                className = classManager.className,
+                onClassNameChange = { classManager.className = it },
+                subjectsList = classManager.subjectsList,
+                selectedSubject = classManager.selectedSubject,
+                onSelectSubject = { classManager.selectedSubject = it },
+                selectedTime = classManager.selectedTime,
+                onTimeChange = { classManager.selectedTime = it },
+                selectedDays = classManager.selectedDays,
+                onDayToggle = { index ->
+                    classManager.selectedDays = if (index in classManager.selectedDays) {
+                        classManager.selectedDays - index
+                    } else {
+                        classManager.selectedDays + index
+                    }
+                },
+                repeatWeekly = classManager.repeatWeekly,
+                onToggleRepeat = { classManager.repeatWeekly = !classManager.repeatWeekly },
+                isLoading = classManager.isCreateClassLoading,
+                errorMessage = classManager.createClassError,
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onCreateClassClick = {
+                    classManager.createClass {
+                        route = AppRoute.DASHBOARD
+                    }
+                }
             )
         }
 
@@ -252,6 +472,114 @@ private fun StudyMateAuthFlow(
                 authToken = savedSession?.token.orEmpty(),
                 onBackClick = { route = AppRoute.DASHBOARD },
                 onSubjectCreated = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.GROUPS -> {
+            GroupsScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onNavigateToCreateGroup = { route = AppRoute.CREATE_GROUP },
+                onSelectGroup = { group ->
+                    selectedGroup = group
+                    route = AppRoute.GROUP_DETAIL
+                }
+            )
+        }
+
+        AppRoute.GROUP_DETAIL -> {
+            val currentGroup = selectedGroup
+            if (currentGroup != null) {
+                GroupDetailScreen(
+                    authToken = savedSession?.token.orEmpty(),
+                    currentUserId = savedSession?.user?.userId.orEmpty(),
+                    group = currentGroup,
+                    onBackClick = { route = AppRoute.GROUPS },
+                    onAssignTaskClick = { groupId ->
+                        selectedGroupIdForTask = groupId
+                        route = AppRoute.CREATE_GROUP_TASK
+                    }
+                )
+            } else {
+                route = AppRoute.GROUPS
+            }
+        }
+
+        AppRoute.CREATE_GROUP -> {
+            CreateGroupScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.GROUPS },
+                onNavigateToGroupTasks = { groupId ->
+                    selectedGroupIdForTask = groupId
+                    route = AppRoute.CREATE_GROUP_TASK
+                }
+            )
+        }
+
+        AppRoute.CREATE_GROUP_TASK -> {
+            val taskManager = remember(savedSession?.token) {
+                TaskManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token, selectedGroupIdForTask) {
+                taskManager.loadGroups(selectedGroupIdForTask)
+            }
+
+            CreateTaskScreen(
+                taskName = taskManager.groupTaskName,
+                onTaskNameChange = { taskManager.groupTaskName = it },
+                dueDate = taskManager.groupDueDate,
+                onDueDateChange = { taskManager.groupDueDate = it },
+                priority = taskManager.groupPriority,
+                onPriorityChange = { taskManager.groupPriority = it },
+                notes = taskManager.groupNotes,
+                onNotesChange = { taskManager.groupNotes = it },
+                groups = taskManager.groupsList,
+                selectedGroup = taskManager.selectedGroup,
+                onSelectGroup = { group ->
+                    taskManager.selectedGroup = group
+                    taskManager.selectedMemberIds = emptySet()
+                },
+                selectedMemberIds = taskManager.selectedMemberIds,
+                onToggleMemberSelect = { memberId ->
+                    taskManager.selectedMemberIds = if (memberId in taskManager.selectedMemberIds) {
+                        taskManager.selectedMemberIds - memberId
+                    } else {
+                        taskManager.selectedMemberIds + memberId
+                    }
+                },
+                onSelectAllMembers = {
+                    val all = taskManager.selectedGroup?.members.orEmpty().map { it.userId }.toSet()
+                    taskManager.selectedMemberIds = all
+                },
+                onClearAllMembers = {
+                    taskManager.selectedMemberIds = emptySet()
+                },
+                isLoadingGroups = taskManager.isLoadingGroups,
+                isSubmitting = taskManager.isGroupTaskSubmitting,
+                errorMessage = taskManager.groupTaskError,
+                onRefreshGroups = { taskManager.loadGroups(selectedGroupIdForTask) },
+                onBackClick = {
+                    if (selectedGroup != null) {
+                        route = AppRoute.GROUP_DETAIL
+                    } else {
+                        route = AppRoute.GROUPS
+                    }
+                },
+                onCloseClick = { route = AppRoute.GROUPS },
+                onSwitchToSubjectTab = { route = AppRoute.CREATE_TASK },
+                onCreateTaskClick = {
+                    taskManager.createGroupTask {
+                        if (selectedGroup != null) {
+                            route = AppRoute.GROUP_DETAIL
+                        } else {
+                            route = AppRoute.GROUPS
+                        }
+                    }
+                }
             )
         }
     }

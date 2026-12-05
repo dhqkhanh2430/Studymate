@@ -1,14 +1,48 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,16 +51,53 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.studymate.ui.theme.PurplePrimary
-import com.example.studymate.ui.theme.TextDark
-import com.example.studymate.ui.theme.TextGray
+
+import com.example.studymate.data.GroupDto
+import com.example.studymate.data.GroupMemberDto
+
+private val MemberBadgeColors = listOf(
+    Color(0xFF6B46C1),
+    Color(0xFFD53F8C),
+    Color(0xFF319795),
+    Color(0xFFDD6B20),
+    Color(0xFF4A5568),
+)
 
 @Composable
-fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
-    var taskName by remember { mutableStateOf("Review presentation slides") }
-    var selectedTab by remember { mutableIntStateOf(1) } // 0: Subject, 1: Group
-    var priority by remember { mutableStateOf("Medium") }
-    var notes by remember { mutableStateOf("") }
+fun CreateTaskScreen(
+    taskName: String = "",
+    onTaskNameChange: (String) -> Unit = {},
+    dueDate: String = "",
+    onDueDateChange: (String) -> Unit = {},
+    priority: String = "Medium",
+    onPriorityChange: (String) -> Unit = {},
+    notes: String = "",
+    onNotesChange: (String) -> Unit = {},
+    groups: List<GroupDto> = emptyList(),
+    selectedGroup: GroupDto? = null,
+    onSelectGroup: (GroupDto) -> Unit = {},
+    selectedMemberIds: Set<String> = emptySet(),
+    onToggleMemberSelect: (String) -> Unit = {},
+    onSelectAllMembers: () -> Unit = {},
+    onClearAllMembers: () -> Unit = {},
+    isLoadingGroups: Boolean = false,
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
+    onRefreshGroups: () -> Unit = {},
+    onBackClick: () -> Unit = {},
+    onCloseClick: () -> Unit = {},
+    onSwitchToSubjectTab: () -> Unit = {},
+    onCreateTaskClick: () -> Unit = {},
+) {
+    BackHandler {
+        onBackClick()
+    }
+
+    var groupMenuExpanded by remember { mutableStateOf(false) }
+
+    val members: List<GroupMemberDto> = selectedGroup?.members.orEmpty()
+    val allSelected = members.isNotEmpty() && selectedMemberIds.size == members.size
+
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
@@ -45,13 +116,13 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
                         .clip(RoundedCornerShape(50))
                         .background(Color.White)
                         .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(50))
-                        .clickable { },
+                        .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = TextDark)
                 }
 
-                Text(text = "Create task", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text(text = "Create group task", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextDark)
 
                 Box(
                     modifier = Modifier
@@ -73,14 +144,23 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
                     .padding(20.dp)
             ) {
                 Button(
-                    onClick = { },
+                    onClick = onCreateTaskClick,
+                    enabled = !isSubmitting,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                 ) {
-                    Text(text = "Create task", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    if (isSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(text = "Create task", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -89,14 +169,33 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
-            // Task name input
+            if (errorMessage != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFCE8E6),
+                    border = BorderStroke(1.dp, Color(0xFFF5C6CB)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorMessage,
+                        fontSize = 13.sp,
+                        color = Color(0xFFD93025),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             Text(text = "Task name", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = taskName,
-                onValueChange = { taskName = it },
+                onValueChange = onTaskNameChange,
+                placeholder = { Text("e.g. Review presentation slides", color = TextGray) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -107,57 +206,148 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
                 )
             )
 
+            TaskCategorySegmentedTab(
+                selectedTab = 1,
+                onTabSelected = { tab ->
+                    if (tab == 0) {
+                        onSwitchToSubjectTab()
+                    }
+                }
+            )
+
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Tab chọn Subject / Group
+            // Choose group dropdown box
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF0EDF5))
-                    .padding(4.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selectedTab == 0) Color.White else Color.Transparent)
-                        .clickable { selectedTab = 0 }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
+                Text(text = "Choose group", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                Row(
+                    modifier = Modifier.clickable { onRefreshGroups() },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "Subject", fontWeight = FontWeight.SemiBold, color = if (selectedTab == 0) TextDark else TextGray, fontSize = 13.sp)
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(text = "Refresh", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
                 }
-                Box(
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selectedTab == 1) Color.White else Color.Transparent)
-                        .clickable { selectedTab = 1 }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                        .clickable(enabled = groups.isNotEmpty()) { groupMenuExpanded = true }
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "Group", fontWeight = FontWeight.SemiBold, color = if (selectedTab == 1) PurplePrimary else TextGray, fontSize = 13.sp)
+                    val label = when {
+                        isLoadingGroups -> "Loading your groups..."
+                        selectedGroup != null -> {
+                            val subj = selectedGroup.subjectName?.let { " · $it" }.orEmpty()
+                            "${selectedGroup.name}$subj (${selectedGroup.inviteCode})"
+                        }
+                        else -> "No groups found — create one first"
+                    }
+                    Text(
+                        text = label,
+                        fontSize = 14.sp,
+                        color = if (selectedGroup != null) TextDark else TextGray,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (isLoadingGroups) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = PurplePrimary)
+                    } else {
+                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = TextGray)
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = groupMenuExpanded,
+                    onDismissRequest = { groupMenuExpanded = false }
+                ) {
+                    groups.forEach { group ->
+                        val subj = group.subjectName?.let { " · $it" }.orEmpty()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "${group.name}$subj (${group.memberCount} members)",
+                                    fontWeight = if (group.groupId == selectedGroup?.groupId) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            onClick = {
+                                onSelectGroup(group)
+                                groupMenuExpanded = false
+                            }
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Choose group dropdown box
-            Text(text = "Choose group", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-            Spacer(modifier = Modifier.height(8.dp))
+            // Due date & Priority
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(text = "History study group", fontSize = 14.sp, color = TextDark, fontWeight = FontWeight.Medium)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = TextGray)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Due date (YYYY-MM-DD)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = dueDate,
+                        onValueChange = onDueDateChange,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PurplePrimary,
+                            unfocusedBorderColor = Color(0xFFF0EDF5),
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White
+                        )
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Priority", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf("Low", "Medium", "High").forEach { level ->
+                            val active = priority.equals(level, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (active) Color(0xFFF3E8FF) else Color.White)
+                                    .border(
+                                        1.dp,
+                                        if (active) PurplePrimary else Color(0xFFF0EDF5),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { onPriorityChange(level) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = level.take(3),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) PurplePrimary else TextGray,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -170,39 +360,114 @@ fun CreateTaskScreen(onCloseClick: () -> Unit = {}) {
             ) {
                 Column {
                     Text(text = "Assign to", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                    Text(text = "2 people selected", fontSize = 11.sp, color = TextGray)
+                    Text(text = "${selectedMemberIds.size} people selected", fontSize = 11.sp, color = TextGray)
                 }
-                Text(text = "Select all", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                if (members.isNotEmpty()) {
+                    Text(
+                        text = if (allSelected) "Clear all" else "Select all",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PurplePrimary,
+                        modifier = Modifier.clickable {
+                            if (allSelected) {
+                                onClearAllMembers()
+                            } else {
+                                onSelectAllMembers()
+                            }
+                        }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Lưới thành viên (Alex Morgan, Maya Chen...)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MemberCard(name = "Alex Morgan", initials = "AM", bg = Color(0xFF6B46C1), isSelected = true, modifier = Modifier.weight(1f))
-                MemberCard(name = "Maya Chen", initials = "MC", bg = Color(0xFFD53F8C), isSelected = true, modifier = Modifier.weight(1f))
+            if (isLoadingGroups && members.isEmpty()) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = PurplePrimary)
+            } else if (members.isEmpty()) {
+                Text(
+                    text = "No members available in this group yet.",
+                    fontSize = 12.sp,
+                    color = TextGray,
+                )
+            } else {
+                members.chunked(2).forEachIndexed { rowIndex, rowMembers ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowMembers.forEachIndexed { colIndex, member ->
+                            val colorIdx = (rowIndex * 2 + colIndex) % MemberBadgeColors.size
+                            val displayName = member.fullName.ifBlank { member.username }
+                            val initials = displayName.split(" ")
+                                .mapNotNull { it.firstOrNull()?.toString() }
+                                .take(2)
+                                .joinToString("")
+                                .uppercase()
+                                .ifBlank { "SM" }
+                            val isSelected = member.userId in selectedMemberIds
+
+                            MemberCard(
+                                name = displayName,
+                                initials = initials,
+                                bg = MemberBadgeColors[colorIdx],
+                                isSelected = isSelected,
+                                onToggle = { onToggleMemberSelect(member.userId) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (rowMembers.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
             }
+
             Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MemberCard(name = "Noah Williams", initials = "NW", bg = Color(0xFF4A5568), isSelected = false, modifier = Modifier.weight(1f))
-                MemberCard(name = "Sofia Patel", initials = "SP", bg = Color(0xFFDD6B20), isSelected = false, modifier = Modifier.weight(1f))
-            }
+            Text(text = "Notes (optional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = notes,
+                onValueChange = onNotesChange,
+                placeholder = { Text("Add instructions or links...", color = TextGray, fontSize = 13.sp) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PurplePrimary,
+                    unfocusedBorderColor = Color(0xFFF0EDF5),
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                )
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
 
 @Composable
-fun MemberCard(name: String, initials: String, bg: Color, isSelected: Boolean, modifier: Modifier = Modifier) {
+fun MemberCard(
+    name: String,
+    initials: String,
+    bg: Color,
+    isSelected: Boolean,
+    onToggle: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(if (isSelected) Color(0xFFF3E8FF) else Color.White)
             .border(1.dp, if (isSelected) PurplePrimary else Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+            .clickable { onToggle() }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -217,7 +482,7 @@ fun MemberCard(name: String, initials: String, bg: Color, isSelected: Boolean, m
         }
         Checkbox(
             checked = isSelected,
-            onCheckedChange = { },
+            onCheckedChange = { onToggle() },
             colors = CheckboxDefaults.colors(checkedColor = PurplePrimary)
         )
     }

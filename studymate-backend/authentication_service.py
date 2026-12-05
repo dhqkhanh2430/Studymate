@@ -18,6 +18,8 @@ from database import (
 )
 from routers.subjects import router as subjects_router
 from routers.tasks import router as tasks_router
+from routers.classes import router as classes_router
+from routers.groups import router as groups_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -31,6 +33,8 @@ app.add_middleware(
 
 app.include_router(subjects_router)
 app.include_router(tasks_router)
+app.include_router(classes_router)
+app.include_router(groups_router)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 #Request schemas
