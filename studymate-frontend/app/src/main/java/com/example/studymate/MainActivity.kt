@@ -40,10 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AuthApiClient
 import com.example.studymate.data.AuthSessionStore
+import com.example.studymate.data.ClassManager
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.PersistedSession
+import com.example.studymate.data.ThemeStore
 import com.example.studymate.data.SettingsManager
 import com.example.studymate.data.TaskManager
+
+import com.example.studymate.ui.screens.CreateClassScreen
 import com.example.studymate.ui.screens.CreateGroupScreen
 import com.example.studymate.ui.screens.CreateSubjectScreen
 import com.example.studymate.ui.screens.CreateTaskScreen
@@ -59,6 +63,7 @@ import com.example.studymate.ui.screens.SubjectEditorDialog
 import com.example.studymate.ui.screens.SignInScreen
 import com.example.studymate.ui.screens.SignUpScreen
 import com.example.studymate.ui.screens.TimelineScreen
+import com.example.studymate.ui.theme.StudyMateTheme
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
@@ -69,6 +74,7 @@ private enum class AppRoute {
     REMINDER_SETTINGS,
     TIMELINE,
     CREATE_TASK,
+    CREATE_CLASS,
     CREATE_SUBJECT,
     GROUPS,
     GROUP_DETAIL,
@@ -80,15 +86,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                StudyMateAuthFlow()
+            val context = LocalContext.current
+            var isDarkMode by remember { mutableStateOf(ThemeStore.loadDarkMode(context)) }
+
+            StudyMateTheme(darkTheme = isDarkMode) {
+                StudyMateAuthFlow(
+                    isDarkMode = isDarkMode,
+                    onDarkModeChanged = { dark ->
+                        isDarkMode = dark
+                        ThemeStore.saveDarkMode(context, dark)
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StudyMateAuthFlow() {
+private fun StudyMateAuthFlow(
+    isDarkMode: Boolean = false,
+    onDarkModeChanged: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -213,12 +231,14 @@ private fun StudyMateAuthFlow() {
                 onNavigateToSettings = { route = AppRoute.SETTINGS },
                 onNavigateToTimeline = { route = AppRoute.TIMELINE },
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
+                onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
             )
         }
 
         AppRoute.SETTINGS -> {
+
             val settingsManager = remember(savedSession?.token) {
                 SettingsManager(
                     scope = scope,
@@ -234,27 +254,39 @@ private fun StudyMateAuthFlow() {
                 SettingsScreen(
                     subjects = settingsManager.uiSubjects,
                     groups = settingsManager.uiGroups,
+                    initialDarkMode = isDarkMode,
+                    onDarkModeChanged = onDarkModeChanged,
                     onBackClick = { route = AppRoute.DASHBOARD },
-                    onTaskRemindersClick = { route = AppRoute.REMINDER_SETTINGS },
+                    onTaskRemindersClick = {
+                        route = AppRoute.REMINDER_SETTINGS
+                    },
                     onAddSubjectClick = {
                         settingsManager.statusMessage = null
                         settingsManager.showCreateDialog = true
                     },
                     onSubjectMenuClick = { item ->
                         settingsManager.selectedSubjectForMenu =
-                            settingsManager.subjectDtos.find { it.subjectId == item.id }
+                            settingsManager.subjectDtos.find {
+                                it.subjectId == item.id
+                            }
                     },
-                    onAddGroupClick = { route = AppRoute.CREATE_GROUP },
+                    onAddGroupClick = {
+                        route = AppRoute.CREATE_GROUP
+                    },
                     onGroupMenuClick = { item ->
                         settingsManager.selectedGroupForMenu =
-                            settingsManager.groupDtos.find { it.groupId == item.id }
+                            settingsManager.groupDtos.find {
+                                it.groupId == item.id
+                            }
                     }
                 )
 
                 StatusToastBanner(
                     isLoading = settingsManager.isLoading,
                     statusMessage = settingsManager.statusMessage,
-                    onDismiss = { settingsManager.statusMessage = null }
+                    onDismiss = {
+                        settingsManager.statusMessage = null
+                    }
                 )
             }
 
@@ -264,7 +296,9 @@ private fun StudyMateAuthFlow() {
                     initialName = "",
                     initialDescription = "",
                     initialColorHex = "#4F46E5",
-                    onDismiss = { settingsManager.showCreateDialog = false },
+                    onDismiss = {
+                        settingsManager.showCreateDialog = false
+                    },
                     onConfirm = { name, desc, colorHex ->
                         settingsManager.createSubject(name, desc, colorHex)
                     }
@@ -273,9 +307,15 @@ private fun StudyMateAuthFlow() {
 
             settingsManager.selectedSubjectForMenu?.let { target ->
                 AlertDialog(
-                    onDismissRequest = { settingsManager.selectedSubjectForMenu = null },
-                    title = { Text(text = target.name, fontWeight = FontWeight.Bold) },
-                    text = { Text(text = "Choose an action for this subject:") },
+                    onDismissRequest = {
+                        settingsManager.selectedSubjectForMenu = null
+                    },
+                    title = {
+                        Text(text = target.name, fontWeight = FontWeight.Bold)
+                    },
+                    text = {
+                        Text(text = "Choose an action for this subject:")
+                    },
                     confirmButton = {
                         TextButton(
                             onClick = {
@@ -304,9 +344,16 @@ private fun StudyMateAuthFlow() {
                     initialName = target.name,
                     initialDescription = target.description.orEmpty(),
                     initialColorHex = target.colorHex,
-                    onDismiss = { settingsManager.editingSubject = null },
+                    onDismiss = {
+                        settingsManager.editingSubject = null
+                    },
                     onConfirm = { name, desc, colorHex ->
-                        settingsManager.updateSubject(target.subjectId, name, desc, colorHex)
+                        settingsManager.updateSubject(
+                            target.subjectId,
+                            name,
+                            desc,
+                            colorHex
+                        )
                     }
                 )
             }
@@ -314,7 +361,9 @@ private fun StudyMateAuthFlow() {
             settingsManager.selectedGroupForMenu?.let { targetGroup ->
                 GroupDetailDialog(
                     group = targetGroup,
-                    onDismiss = { settingsManager.selectedGroupForMenu = null },
+                    onDismiss = {
+                        settingsManager.selectedGroupForMenu = null
+                    },
                     onNavigateToGroupDetail = {
                         selectedGroup = targetGroup
                         settingsManager.selectedGroupForMenu = null
@@ -332,6 +381,7 @@ private fun StudyMateAuthFlow() {
 
         AppRoute.TIMELINE -> {
             TimelineScreen(
+                authToken = savedSession?.token.orEmpty(),
                 onNavigateHome = { route = AppRoute.DASHBOARD },
                 onAddClick = { route = AppRoute.CREATE_TASK }
             )
@@ -370,6 +420,47 @@ private fun StudyMateAuthFlow() {
                 onSwitchToGroupTab = { route = AppRoute.CREATE_GROUP_TASK },
                 onCreateTaskClick = {
                     taskManager.createSubjectTask {
+                        route = AppRoute.DASHBOARD
+                    }
+                }
+            )
+        }
+
+        AppRoute.CREATE_CLASS -> {
+            val classManager = remember(savedSession?.token) {
+                ClassManager(
+                    scope = scope,
+                    getAuthToken = { savedSession?.token.orEmpty() }
+                )
+            }
+
+            LaunchedEffect(savedSession?.token) {
+                classManager.loadSubjects()
+            }
+
+            CreateClassScreen(
+                className = classManager.className,
+                onClassNameChange = { classManager.className = it },
+                subjectsList = classManager.subjectsList,
+                selectedSubject = classManager.selectedSubject,
+                onSelectSubject = { classManager.selectedSubject = it },
+                selectedTime = classManager.selectedTime,
+                onTimeChange = { classManager.selectedTime = it },
+                selectedDays = classManager.selectedDays,
+                onDayToggle = { index ->
+                    classManager.selectedDays = if (index in classManager.selectedDays) {
+                        classManager.selectedDays - index
+                    } else {
+                        classManager.selectedDays + index
+                    }
+                },
+                repeatWeekly = classManager.repeatWeekly,
+                onToggleRepeat = { classManager.repeatWeekly = !classManager.repeatWeekly },
+                isLoading = classManager.isCreateClassLoading,
+                errorMessage = classManager.createClassError,
+                onBackClick = { route = AppRoute.DASHBOARD },
+                onCreateClassClick = {
+                    classManager.createClass {
                         route = AppRoute.DASHBOARD
                     }
                 }
@@ -566,5 +657,13 @@ private fun AuthResponseBanner(
                 }
             }
         }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun StudyMateAuthFlowPreview() {
+    MaterialTheme {
+        StudyMateAuthFlow()
     }
 }

@@ -51,6 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+import com.example.studymate.ui.theme.*
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.GroupMemberDto
 
@@ -96,6 +98,7 @@ fun CreateTaskScreen(
 
     val members: List<GroupMemberDto> = selectedGroup?.members.orEmpty()
     val allSelected = members.isNotEmpty() && selectedMemberIds.size == members.size
+
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),

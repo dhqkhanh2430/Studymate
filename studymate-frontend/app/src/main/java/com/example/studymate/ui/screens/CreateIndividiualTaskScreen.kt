@@ -1,5 +1,7 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,7 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.R
 import com.example.studymate.data.SubjectDto
+import com.example.studymate.ui.theme.*
 import com.example.studymate.ui.theme.StudyMateTheme
+import java.util.Calendar
 
 @Composable
 fun CreateTaskSubjectScreen(
@@ -84,8 +89,56 @@ fun CreateTaskSubjectScreen(
         onBackClick()
     }
 
+    val context = LocalContext.current
+
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSubjectMenu by remember { mutableStateOf(false) }
+
+    val calendar = Calendar.getInstance()
+
+    val datePickerDialog = remember(context) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val selectedDate = String.format(
+                    java.util.Locale.getDefault(),
+                    "%04d-%02d-%02d",
+                    year,
+                    month + 1,
+                    dayOfMonth
+                )
+                onDueDateChange(selectedDate)
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    val timePickerDialog = remember(context) {
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val hour12 = if (hourOfDay % 12 == 0) {
+                    12
+                } else {
+                    hourOfDay % 12
+                }
+
+                val amPm = if (hourOfDay >= 12) "PM" else "AM"
+                val minuteFormatted = String.format(
+                    java.util.Locale.getDefault(),
+                    "%02d",
+                    minute
+                )
+
+                onTimeChange("$hour12:$minuteFormatted $amPm")
+            },
+            17,
+            0,
+            false
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -126,39 +179,62 @@ fun CreateTaskSubjectScreen(
                 }
             )
 
-            Box {
-                ChooseSubjectSection(
-                    selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
-                    onSubjectClick = { showSubjectMenu = true }
-                )
+            if (selectedTab == 0) {
+                Box {
+                    ChooseSubjectSection(
+                        selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
+                        onSubjectClick = { showSubjectMenu = true }
+                    )
 
-                DropdownMenu(
-                    expanded = showSubjectMenu,
-                    onDismissRequest = { showSubjectMenu = false }
-                ) {
-                    if (subjectsList.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("No subjects available (Create one first)") },
-                            onClick = { showSubjectMenu = false }
-                        )
-                    } else {
-                        subjectsList.forEach { sub ->
+                    DropdownMenu(
+                        expanded = showSubjectMenu,
+                        onDismissRequest = { showSubjectMenu = false }
+                    ) {
+                        if (subjectsList.isEmpty()) {
                             DropdownMenuItem(
-                                text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
+                                text = {
+                                    Text("No subjects available (Create one first)")
+                                },
                                 onClick = {
-                                    onSelectSubject(sub)
                                     showSubjectMenu = false
                                 }
                             )
+                        } else {
+                            subjectsList.forEach { sub ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            sub.name,
+                                            fontWeight = if (
+                                                sub.subjectId == selectedSubject?.subjectId
+                                            ) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        onSelectSubject(sub)
+                                        showSubjectMenu = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+            } else {
+                ChooseSubjectSection(
+                    selectedSubject = "Group Study Task",
+                    onSubjectClick = { }
+                )
             }
 
             DateTimeSection(
                 dueDate = dueDate,
                 time = time,
-                onDueDateClick = { }
+                onDueDateClick = { datePickerDialog.show() },
+                onTimeClick = { timePickerDialog.show() }
             )
 
             PrioritySection(
