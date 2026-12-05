@@ -39,13 +39,13 @@ class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=30)
     password: str = Field(..., min_length=6)
     fullName: str = Field(..., min_length=1)
-    localDate: str  #"YYYY-MM-DD"
+    localDate: date  #"YYYY-MM-DD"
 
 
 class LoginRequest(BaseModel):
     identifier: str  #email OR username
     password: str
-    localDate: str   #"YYYY-MM-DD"
+    localDate: date   #"YYYY-MM-DD"
 
 
 #Core helpers
@@ -54,6 +54,14 @@ def sanitize_user(user_doc: dict) -> dict:
     clean.pop("_id", None)
     clean.pop("passwordHash", None)
     return clean
+
+def validate_logical_date(local_date: date):
+    today_utc = datetime.now(timezone.utc).date()
+    if abs((local_date - today_utc).days) > 1:
+        raise HTTPException(
+            status_code=400,
+            detail="localDate is out of range (must match current date)",
+        )
 
 
 def update_streak_and_badges(user_id: str, local_date_str: str) -> tuple[dict, list[dict]]:
@@ -116,6 +124,7 @@ def health():
 
 @app.post("/api/auth/register", status_code=201)
 def register(req: RegisterRequest):
+    validate_logical_date(req.localDate)
     email_clean = req.email.lower().strip()
     username_clean = req.username.strip()
 
@@ -157,7 +166,7 @@ def register(req: RegisterRequest):
     }
     tokens_col.insert_one(session_doc.copy())
 
-    streak, badges = update_streak_and_badges(user_id, req.localDate)
+    streak, badges = update_streak_and_badges(user_id, req.localDate.isoformat())
 
     return {
         "user": sanitize_user(user_doc),
@@ -169,6 +178,7 @@ def register(req: RegisterRequest):
 
 @app.post("/api/auth/login")
 def login(req: LoginRequest):
+    validate_logical_date(req.localDate)
     ident = req.identifier.strip()
     user = users_col.find_one({
         "$or": [{"email": ident.lower()}, {"username": ident}]
@@ -189,7 +199,7 @@ def login(req: LoginRequest):
     }
     tokens_col.insert_one(session_doc.copy())
 
-    streak, badges = update_streak_and_badges(user_id, req.localDate)
+    streak, badges = update_streak_and_badges(user_id, req.localDate.isoformat())
 
     return {
         "user": sanitize_user(user),
