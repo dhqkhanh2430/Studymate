@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.GroupMemberDto
+import com.example.studymate.ui.theme.PurplePrimary
+import com.example.studymate.ui.theme.TextDark
+import com.example.studymate.ui.theme.TextGray
 
 private val MemberBadgeColors = listOf(
     Color(0xFF6B46C1),

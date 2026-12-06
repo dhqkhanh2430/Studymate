@@ -1,5 +1,7 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -38,28 +40,40 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.R
+import com.example.studymate.data.SubjectApiClient
 import com.example.studymate.data.SubjectDto
+import com.example.studymate.data.TaskApiClient
+import com.example.studymate.ui.theme.PurplePrimary
 import com.example.studymate.ui.theme.StudyMateTheme
+import com.example.studymate.ui.theme.TextDark
+import com.example.studymate.ui.theme.TextGray
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.Calendar
 
 @Composable
 fun CreateTaskSubjectScreen(
     modifier: Modifier = Modifier,
+    authToken: String = "",
     taskName: String = "",
     onTaskNameChange: (String) -> Unit = {},
     subjectsList: List<SubjectDto> = emptyList(),
@@ -77,6 +91,7 @@ fun CreateTaskSubjectScreen(
     errorMessage: String? = null,
     onBackClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
+    onTaskCreated: () -> Unit = {},
     onSwitchToGroupTab: () -> Unit = {},
     onCreateTaskClick: () -> Unit = {}
 ) {
@@ -84,8 +99,138 @@ fun CreateTaskSubjectScreen(
         onBackClick()
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var internalTaskName by remember { mutableStateOf("") }
+    val effectiveTaskName = if (taskName.isNotBlank()) taskName else internalTaskName
+
+    var internalSubjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
+    val effectiveSubjectsList = if (subjectsList.isNotEmpty()) subjectsList else internalSubjectsList
+
+    var internalSelectedSubject by remember { mutableStateOf<SubjectDto?>(null) }
+    val effectiveSelectedSubject = selectedSubject ?: internalSelectedSubject
+
+    var internalDueDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    val effectiveDueDate = if (dueDate.isNotBlank()) dueDate else internalDueDate
+
+    var internalTime by remember { mutableStateOf("5:00 PM") }
+    val effectiveTime = if (time.isNotBlank()) time else internalTime
+
+    var internalPriority by remember { mutableStateOf("Medium") }
+    val effectivePriority = if (priority.isNotBlank()) priority else internalPriority
+
+    var internalNotes by remember { mutableStateOf("") }
+    val effectiveNotes = if (notes.isNotBlank()) notes else internalNotes
+
+    var internalIsLoading by remember { mutableStateOf(false) }
+    val effectiveIsLoading = isLoading || internalIsLoading
+
+    var internalErrorMessage by remember { mutableStateOf<String?>(null) }
+    val effectiveErrorMessage = errorMessage ?: internalErrorMessage
+
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Subject, 1: Group
     var showSubjectMenu by remember { mutableStateOf(false) }
+
+    // Date & Time Picker Dialogs
+    val calendar = Calendar.getInstance()
+    val initialYear = calendar.get(Calendar.YEAR)
+    val initialMonth = calendar.get(Calendar.MONTH)
+    val initialDay = calendar.get(Calendar.DAY_OF_MONTH)
+
+    val datePickerDialog = remember(context) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
+                val dateStr = selectedDate.toString()
+                internalDueDate = dateStr
+                onDueDateChange(dateStr)
+            },
+            initialYear,
+            initialMonth,
+            initialDay
+        )
+    }
+
+    val timePickerDialog = remember(context) {
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val isPm = hourOfDay >= 12
+                val hour12 = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
+                val minuteFormatted = String.format(java.util.Locale.getDefault(), "%02d", minute)
+                val amPm = if (isPm) "PM" else "AM"
+                val timeStr = "$hour12:$minuteFormatted $amPm"
+                internalTime = timeStr
+                onTimeChange(timeStr)
+            },
+            17,
+            0,
+            false
+        )
+    }
+
+    LaunchedEffect(authToken) {
+        if (authToken.isNotBlank()) {
+            SubjectApiClient.listSubjects(authToken).onSuccess { list ->
+                internalSubjectsList = list
+                if (internalSelectedSubject == null && list.isNotEmpty()) {
+                    internalSelectedSubject = list.first()
+                }
+            }
+        }
+    }
+
+    fun handleCreateTask() {
+        val trimmedTaskName = effectiveTaskName.trim()
+        if (trimmedTaskName.isBlank()) {
+            internalErrorMessage = "Please enter a task name."
+            return
+        }
+        val targetSubject = effectiveSelectedSubject
+        if (targetSubject == null && selectedTab == 0) {
+            internalErrorMessage = "No subject selected. Please create a subject first!"
+            return
+        }
+        if (authToken.isBlank()) {
+            internalErrorMessage = "Missing auth token. Please sign in again."
+            return
+        }
+
+        val subjectId = targetSubject?.subjectId ?: effectiveSubjectsList.firstOrNull()?.subjectId.orEmpty()
+        if (subjectId.isBlank()) {
+            internalErrorMessage = "No subject available for this task. Please create a subject first!"
+            return
+        }
+
+        scope.launch {
+            internalIsLoading = true
+            internalErrorMessage = null
+            TaskApiClient.createTask(
+                token = authToken,
+                subjectId = subjectId,
+                title = trimmedTaskName,
+                dueDate = effectiveDueDate.trim(),
+                note = effectiveNotes.trim().ifBlank { null },
+                priority = effectivePriority.lowercase()
+            ).onSuccess {
+                internalIsLoading = false
+                onCreateTaskClick()
+                onTaskCreated()
+            }.onFailure { err ->
+                internalIsLoading = false
+                val msg = err.message.orEmpty()
+                internalErrorMessage = if (msg.contains("401", ignoreCase = true)) {
+                    "Session expired. Please sign in again."
+                } else if (msg.contains("404", ignoreCase = true)) {
+                    "Subject not found. Please choose another subject."
+                } else {
+                    msg.ifBlank { "Failed to create task" }
+                }
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -98,8 +243,14 @@ fun CreateTaskSubjectScreen(
         },
         bottomBar = {
             CreateTaskBottomBar(
-                isLoading = isLoading,
-                onCreateTaskClick = onCreateTaskClick
+                isLoading = effectiveIsLoading,
+                onCreateTaskClick = {
+                    if (authToken.isNotBlank()) {
+                        handleCreateTask()
+                    } else {
+                        onCreateTaskClick()
+                    }
+                }
             )
         }
     ) { paddingValues ->
@@ -112,8 +263,12 @@ fun CreateTaskSubjectScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             TaskNameInputSection(
-                taskName = taskName,
-                onTaskNameChange = onTaskNameChange
+                taskName = effectiveTaskName,
+                onTaskNameChange = {
+                    internalTaskName = it
+                    onTaskNameChange(it)
+                    internalErrorMessage = null
+                }
             )
 
             TaskCategorySegmentedTab(
@@ -126,52 +281,74 @@ fun CreateTaskSubjectScreen(
                 }
             )
 
-            Box {
-                ChooseSubjectSection(
-                    selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
-                    onSubjectClick = { showSubjectMenu = true }
-                )
+            if (selectedTab == 0) {
+                Box {
+                    ChooseSubjectSection(
+                        selectedSubject = effectiveSelectedSubject?.name
+                            ?: if (effectiveSubjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
+                        onSubjectClick = { showSubjectMenu = true }
+                    )
 
-                DropdownMenu(
-                    expanded = showSubjectMenu,
-                    onDismissRequest = { showSubjectMenu = false }
-                ) {
-                    if (subjectsList.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("No subjects available (Create one first)") },
-                            onClick = { showSubjectMenu = false }
-                        )
-                    } else {
-                        subjectsList.forEach { sub ->
+                    DropdownMenu(
+                        expanded = showSubjectMenu,
+                        onDismissRequest = { showSubjectMenu = false }
+                    ) {
+                        if (effectiveSubjectsList.isEmpty()) {
                             DropdownMenuItem(
-                                text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
-                                onClick = {
-                                    onSelectSubject(sub)
-                                    showSubjectMenu = false
-                                }
+                                text = { Text("No subjects available (Create one first)") },
+                                onClick = { showSubjectMenu = false }
                             )
+                        } else {
+                            effectiveSubjectsList.forEach { sub ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = sub.name,
+                                            fontWeight = if (sub.subjectId == effectiveSelectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    onClick = {
+                                        internalSelectedSubject = sub
+                                        onSelectSubject(sub)
+                                        internalErrorMessage = null
+                                        showSubjectMenu = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+            } else {
+                ChooseSubjectSection(
+                    selectedSubject = "Group Study Task",
+                    onSubjectClick = { }
+                )
             }
 
             DateTimeSection(
-                dueDate = dueDate,
-                time = time,
-                onDueDateClick = { }
+                dueDate = effectiveDueDate,
+                time = effectiveTime,
+                onDueDateClick = { datePickerDialog.show() },
+                onTimeClick = { timePickerDialog.show() }
             )
 
             PrioritySection(
-                selectedPriority = priority,
-                onPrioritySelected = onPriorityChange
+                selectedPriority = effectivePriority,
+                onPrioritySelected = {
+                    internalPriority = it
+                    onPriorityChange(it)
+                }
             )
 
             NotesInputSection(
-                notes = notes,
-                onNotesChange = onNotesChange
+                notes = effectiveNotes,
+                onNotesChange = {
+                    internalNotes = it
+                    onNotesChange(it)
+                }
             )
 
-            if (errorMessage != null) {
+            if (effectiveErrorMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = Color(0xFFFCE8E6),
@@ -179,7 +356,7 @@ fun CreateTaskSubjectScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorMessage.orEmpty(),
+                        text = effectiveErrorMessage,
                         fontSize = 13.sp,
                         color = Color(0xFFD93025),
                         fontWeight = FontWeight.SemiBold,

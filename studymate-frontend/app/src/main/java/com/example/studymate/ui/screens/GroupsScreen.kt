@@ -59,6 +59,8 @@ import com.example.studymate.data.GroupApiClient
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.GroupMemberDto
 import com.example.studymate.data.GroupTaskDto
+import com.example.studymate.ui.theme.TextDark
+import com.example.studymate.ui.theme.TextGray
 import kotlinx.coroutines.launch
 
 @Composable
