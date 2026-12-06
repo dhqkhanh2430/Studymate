@@ -33,6 +33,7 @@ group_tasks_col = db["group_tasks"]
 fcm_tokens_col = db["fcm_tokens"]
 reminders_col = db["reminders"]
 notifications_col = db["notifications"]
+focus_sessions_col = db["focus_sessions"]
 
 #Enforce uniqueness at the database level
 users_col.create_index("email", unique=True)
@@ -56,6 +57,8 @@ reminders_col.create_index("reminderId", unique=True)
 reminders_col.create_index([("status", 1), ("scheduledAt", 1)])
 reminders_col.create_index([("taskId", 1), ("userId", 1)])
 notifications_col.create_index([("userId", 1), ("createdAt", -1)])
+focus_sessions_col.create_index("sessionId", unique=True)
+focus_sessions_col.create_index([("userId", 1), ("completedAt", -1)])
 
 security = HTTPBearer()
 
