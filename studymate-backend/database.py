@@ -26,6 +26,7 @@ prefs_col = db["reminder_preferences"]
 badges_col = db["badges"]
 subjects_col = db["subjects"]
 tasks_col = db["tasks"]
+classes_col = db["classes"]
 groups_col = db["groups"]
 group_members_col = db["group_members"]
 group_tasks_col = db["group_tasks"]
@@ -42,6 +43,8 @@ streaks_col.create_index("userId", unique=True)
 subjects_col.create_index("subjectId", unique=True)
 tasks_col.create_index("taskId", unique=True)
 tasks_col.create_index([("userId", 1), ("subjectId", 1)])
+classes_col.create_index("classId", unique=True)
+classes_col.create_index([("userId", 1), ("subjectId", 1)])
 groups_col.create_index("groupId", unique=True)
 groups_col.create_index("inviteCode", unique=True)
 group_members_col.create_index([("groupId", 1), ("userId", 1)], unique=True)

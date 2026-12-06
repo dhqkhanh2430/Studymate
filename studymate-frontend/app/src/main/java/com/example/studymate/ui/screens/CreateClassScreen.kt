@@ -1,5 +1,8 @@
 package com.example.studymate.ui.screens
 
+import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,16 +16,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,15 +40,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.R
+import com.example.studymate.data.SubjectDto
 import com.example.studymate.ui.theme.StudyMateTheme
+import java.util.Locale
 
 private val PurplePrimaryColor = Color(0xFF8B1DF6)
 private val TextDarkColor = Color(0xFF141118)
@@ -52,14 +62,28 @@ private val BorderLightColor = Color(0xFFF0EDF5)
 @Composable
 fun CreateClassScreen(
     modifier: Modifier = Modifier,
+    className: String = "",
+    onClassNameChange: (String) -> Unit = {},
+    subjectsList: List<SubjectDto> = emptyList(),
+    selectedSubject: SubjectDto? = null,
+    onSelectSubject: (SubjectDto) -> Unit = {},
+    selectedTime: String = "",
+    onTimeChange: (String) -> Unit = {},
+    selectedDays: Set<Int> = emptySet(),
+    onDayToggle: (Int) -> Unit = {},
+    repeatWeekly: Boolean = true,
+    onToggleRepeat: () -> Unit = {},
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     onBackClick: () -> Unit = {},
     onCreateClassClick: () -> Unit = {}
 ) {
-    var className by remember { mutableStateOf("") }
-    var selectedSubject by remember { mutableStateOf("") }
-    var selectedTime by remember { mutableStateOf("") }
-    var selectedDays by remember { mutableStateOf(setOf<Int>()) }
-    var repeatWeekly by remember { mutableStateOf(true) }
+    BackHandler {
+        onBackClick()
+    }
+
+    val context = LocalContext.current
+    var showSubjectMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -71,6 +95,7 @@ fun CreateClassScreen(
         },
         bottomBar = {
             CreateClassBottomBar(
+                isLoading = isLoading,
                 onCreateClassClick = onCreateClassClick
             )
         }
@@ -125,7 +150,7 @@ fun CreateClassScreen(
 
             OutlinedTextField(
                 value = className,
-                onValueChange = { className = it },
+                onValueChange = onClassNameChange,
                 placeholder = {
                     Text(
                         text = stringResource(R.string.class_name_placeholder),
@@ -168,10 +193,44 @@ fun CreateClassScreen(
                         color = TextDarkColor
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    SelectSubjectDropdown(
-                        selectedSubject = selectedSubject,
-                        onSubjectClick = { selectedSubject = "Biology" }
-                    )
+                    Box {
+                        SelectSubjectDropdown(
+                            selectedSubject = selectedSubject?.name ?: "",
+                            hasSubjects = subjectsList.isNotEmpty(),
+                            onSubjectClick = { showSubjectMenu = true }
+                        )
+
+                        DropdownMenu(
+                            expanded = showSubjectMenu,
+                            onDismissRequest = { showSubjectMenu = false }
+                        ) {
+                            if (subjectsList.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = { Text("No subjects available (Create one first)") },
+                                    onClick = { showSubjectMenu = false }
+                                )
+                            } else {
+                                subjectsList.forEach { sub ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = sub.name,
+                                                fontWeight = if (sub.subjectId == selectedSubject?.subjectId) {
+                                                    FontWeight.Bold
+                                                } else {
+                                                    FontWeight.Normal
+                                                }
+                                            )
+                                        },
+                                        onClick = {
+                                            onSelectSubject(sub)
+                                            showSubjectMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -184,7 +243,22 @@ fun CreateClassScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     SelectTimeField(
                         selectedTime = selectedTime,
-                        onTimeClick = { selectedTime = "10:00" }
+                        onTimeClick = {
+                            val parts = selectedTime.split(":")
+                            val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 10
+                            val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                            TimePickerDialog(
+                                context,
+                                { _, hourOfDay, minute ->
+                                    onTimeChange(
+                                        String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                                    )
+                                },
+                                initialHour,
+                                initialMinute,
+                                true
+                            ).show()
+                        }
                     )
                 }
             }
@@ -202,21 +276,33 @@ fun CreateClassScreen(
 
             DaysOfWeekSelector(
                 selectedDays = selectedDays,
-                onDayToggle = { index ->
-                    selectedDays = if (selectedDays.contains(index)) {
-                        selectedDays - index
-                    } else {
-                        selectedDays + index
-                    }
-                }
+                onDayToggle = onDayToggle
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             RepeatWeeklyCard(
                 repeatWeekly = repeatWeekly,
-                onToggleRepeat = { repeatWeekly = !repeatWeekly }
+                onToggleRepeat = onToggleRepeat
             )
+
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFCE8E6),
+                    border = BorderStroke(1.dp, Color(0xFFF5C6CB)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorMessage,
+                        fontSize = 13.sp,
+                        color = Color(0xFFD93025),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -231,6 +317,7 @@ private fun CreateClassTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .statusBarsPadding()
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -299,6 +386,7 @@ private fun CreateClassHeaderIcon(
 private fun SelectSubjectDropdown(
     modifier: Modifier = Modifier,
     selectedSubject: String = "",
+    hasSubjects: Boolean = true,
     onSubjectClick: () -> Unit = {}
 ) {
     Box(
@@ -318,9 +406,14 @@ private fun SelectSubjectDropdown(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = selectedSubject.ifEmpty { stringResource(R.string.subject_placeholder) },
+                text = selectedSubject.ifEmpty {
+                    if (hasSubjects) stringResource(R.string.subject_placeholder) else "No subjects"
+                },
                 color = if (selectedSubject.isEmpty()) TextGrayColor else TextDarkColor,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_down),
@@ -356,7 +449,7 @@ private fun SelectTimeField(
         ) {
             Text(
                 text = selectedTime.ifEmpty { stringResource(R.string.time_placeholder) },
-                color = TextDarkColor,
+                color = if (selectedTime.isEmpty()) TextGrayColor else TextDarkColor,
                 fontSize = 14.sp
             )
             Icon(
@@ -470,30 +563,42 @@ private fun RepeatWeeklyCard(
 @Composable
 private fun CreateClassBottomBar(
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     onCreateClassClick: () -> Unit = {}
 ) {
+    val buttonGradient = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF7C14D8), Color(0xFFA828F5))
+    )
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Button(
-            onClick = onCreateClassClick,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(27.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFE8EEF5)
-            )
+                .height(54.dp)
+                .clip(RoundedCornerShape(27.dp))
+                .background(buttonGradient)
+                .clickable(enabled = !isLoading) { onCreateClassClick() },
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = stringResource(R.string.create_class_button),
-                color = Color(0xFF94A3B8),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.create_class_button),
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
