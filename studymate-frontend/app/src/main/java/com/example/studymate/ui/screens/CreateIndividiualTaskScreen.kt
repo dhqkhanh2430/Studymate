@@ -7,15 +7,46 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +62,10 @@ import com.example.studymate.R
 import com.example.studymate.data.SubjectApiClient
 import com.example.studymate.data.SubjectDto
 import com.example.studymate.data.TaskApiClient
-import com.example.studymate.ui.theme.*
+import com.example.studymate.ui.theme.PurplePrimary
+import com.example.studymate.ui.theme.StudyMateTheme
+import com.example.studymate.ui.theme.TextDark
+import com.example.studymate.ui.theme.TextGray
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Calendar
@@ -40,17 +74,26 @@ import java.util.Calendar
 fun CreateTaskSubjectScreen(
     modifier: Modifier = Modifier,
     authToken: String = "",
+    taskName: String = "",
+    onTaskNameChange: (String) -> Unit = {},
+    subjectsList: List<SubjectDto> = emptyList(),
+    selectedSubject: SubjectDto? = null,
+    onSelectSubject: (SubjectDto) -> Unit = {},
+    dueDate: String = "",
+    onDueDateChange: (String) -> Unit = {},
+    time: String = "5:00 PM",
+    onTimeChange: (String) -> Unit = {},
+    priority: String = "Medium",
+    onPriorityChange: (String) -> Unit = {},
+    notes: String = "",
+    onNotesChange: (String) -> Unit = {},
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     onBackClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
     onTaskCreated: () -> Unit = {},
-    onCreateTaskClick: (
-        taskName: String,
-        subject: String,
-        dueDate: String,
-        time: String,
-        priority: String,
-        notes: String,
-    ) -> Unit = { _, _, _, _, _, _ -> }
+    onSwitchToGroupTab: () -> Unit = {},
+    onCreateTaskClick: () -> Unit = {}
 ) {
     BackHandler {
         onBackClick()
@@ -58,16 +101,35 @@ fun CreateTaskSubjectScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var taskName by remember { mutableStateOf("") }
+
+    var internalTaskName by remember { mutableStateOf("") }
+    val effectiveTaskName = if (taskName.isNotBlank()) taskName else internalTaskName
+
+    var internalSubjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
+    val effectiveSubjectsList = if (subjectsList.isNotEmpty()) subjectsList else internalSubjectsList
+
+    var internalSelectedSubject by remember { mutableStateOf<SubjectDto?>(null) }
+    val effectiveSelectedSubject = selectedSubject ?: internalSelectedSubject
+
+    var internalDueDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    val effectiveDueDate = if (dueDate.isNotBlank()) dueDate else internalDueDate
+
+    var internalTime by remember { mutableStateOf("5:00 PM") }
+    val effectiveTime = if (time.isNotBlank()) time else internalTime
+
+    var internalPriority by remember { mutableStateOf("Medium") }
+    val effectivePriority = if (priority.isNotBlank()) priority else internalPriority
+
+    var internalNotes by remember { mutableStateOf("") }
+    val effectiveNotes = if (notes.isNotBlank()) notes else internalNotes
+
+    var internalIsLoading by remember { mutableStateOf(false) }
+    val effectiveIsLoading = isLoading || internalIsLoading
+
+    var internalErrorMessage by remember { mutableStateOf<String?>(null) }
+    val effectiveErrorMessage = errorMessage ?: internalErrorMessage
+
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Subject, 1: Group
-    var subjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
-    var selectedSubject by remember { mutableStateOf<SubjectDto?>(null) }
-    var dueDate by remember { mutableStateOf(LocalDate.now().toString()) }
-    var time by remember { mutableStateOf("5:00 PM") }
-    var priority by remember { mutableStateOf("Medium") }
-    var notes by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
     var showSubjectMenu by remember { mutableStateOf(false) }
 
     // Date & Time Picker Dialogs
@@ -81,7 +143,9 @@ fun CreateTaskSubjectScreen(
             context,
             { _, year, month, dayOfMonth ->
                 val selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
-                dueDate = selectedDate.toString() // Format: YYYY-MM-DD
+                val dateStr = selectedDate.toString()
+                internalDueDate = dateStr
+                onDueDateChange(dateStr)
             },
             initialYear,
             initialMonth,
@@ -97,7 +161,9 @@ fun CreateTaskSubjectScreen(
                 val hour12 = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
                 val minuteFormatted = String.format(java.util.Locale.getDefault(), "%02d", minute)
                 val amPm = if (isPm) "PM" else "AM"
-                time = "$hour12:$minuteFormatted $amPm"
+                val timeStr = "$hour12:$minuteFormatted $amPm"
+                internalTime = timeStr
+                onTimeChange(timeStr)
             },
             17,
             0,
@@ -108,54 +174,54 @@ fun CreateTaskSubjectScreen(
     LaunchedEffect(authToken) {
         if (authToken.isNotBlank()) {
             SubjectApiClient.listSubjects(authToken).onSuccess { list ->
-                subjectsList = list
-                if (selectedSubject == null && list.isNotEmpty()) {
-                    selectedSubject = list.first()
+                internalSubjectsList = list
+                if (internalSelectedSubject == null && list.isNotEmpty()) {
+                    internalSelectedSubject = list.first()
                 }
             }
         }
     }
 
     fun handleCreateTask() {
-        val trimmedTaskName = taskName.trim()
+        val trimmedTaskName = effectiveTaskName.trim()
         if (trimmedTaskName.isBlank()) {
-            errorMessage = "Please enter a task name."
+            internalErrorMessage = "Please enter a task name."
             return
         }
-        val targetSubject = selectedSubject
+        val targetSubject = effectiveSelectedSubject
         if (targetSubject == null && selectedTab == 0) {
-            errorMessage = "No subject selected. Please create a subject first!"
+            internalErrorMessage = "No subject selected. Please create a subject first!"
             return
         }
         if (authToken.isBlank()) {
-            errorMessage = "Missing auth token. Please sign in again."
+            internalErrorMessage = "Missing auth token. Please sign in again."
             return
         }
 
-        val subjectId = targetSubject?.subjectId ?: subjectsList.firstOrNull()?.subjectId.orEmpty()
+        val subjectId = targetSubject?.subjectId ?: effectiveSubjectsList.firstOrNull()?.subjectId.orEmpty()
         if (subjectId.isBlank()) {
-            errorMessage = "No subject available for this task. Please create a subject first!"
+            internalErrorMessage = "No subject available for this task. Please create a subject first!"
             return
         }
 
         scope.launch {
-            isLoading = true
-            errorMessage = null
+            internalIsLoading = true
+            internalErrorMessage = null
             TaskApiClient.createTask(
                 token = authToken,
                 subjectId = subjectId,
                 title = trimmedTaskName,
-                dueDate = dueDate.trim(),
-                note = notes.trim().ifBlank { null },
-                priority = priority.lowercase()
+                dueDate = effectiveDueDate.trim(),
+                note = effectiveNotes.trim().ifBlank { null },
+                priority = effectivePriority.lowercase()
             ).onSuccess {
-                isLoading = false
-                onCreateTaskClick(trimmedTaskName, targetSubject?.name ?: "General", dueDate, time, priority, notes)
+                internalIsLoading = false
+                onCreateTaskClick()
                 onTaskCreated()
             }.onFailure { err ->
-                isLoading = false
+                internalIsLoading = false
                 val msg = err.message.orEmpty()
-                errorMessage = if (msg.contains("401", ignoreCase = true)) {
+                internalErrorMessage = if (msg.contains("401", ignoreCase = true)) {
                     "Session expired. Please sign in again."
                 } else if (msg.contains("404", ignoreCase = true)) {
                     "Subject not found. Please choose another subject."
@@ -177,10 +243,15 @@ fun CreateTaskSubjectScreen(
         },
         bottomBar = {
             CreateTaskBottomBar(
-                isLoading = isLoading
-            ) {
-                handleCreateTask()
-            }
+                isLoading = effectiveIsLoading,
+                onCreateTaskClick = {
+                    if (authToken.isNotBlank()) {
+                        handleCreateTask()
+                    } else {
+                        onCreateTaskClick()
+                    }
+                }
+            )
         }
     ) { paddingValues ->
         Column(
@@ -192,22 +263,29 @@ fun CreateTaskSubjectScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             TaskNameInputSection(
-                taskName = taskName,
+                taskName = effectiveTaskName,
                 onTaskNameChange = {
-                    taskName = it
-                    errorMessage = null
+                    internalTaskName = it
+                    onTaskNameChange(it)
+                    internalErrorMessage = null
                 }
             )
 
             TaskCategorySegmentedTab(
                 selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it }
+                onTabSelected = { tab ->
+                    selectedTab = tab
+                    if (tab == 1) {
+                        onSwitchToGroupTab()
+                    }
+                }
             )
 
             if (selectedTab == 0) {
                 Box {
                     ChooseSubjectSection(
-                        selectedSubject = selectedSubject?.name ?: if (subjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
+                        selectedSubject = effectiveSelectedSubject?.name
+                            ?: if (effectiveSubjectsList.isEmpty()) "No subjects found (Click to select)" else "Select a subject",
                         onSubjectClick = { showSubjectMenu = true }
                     )
 
@@ -215,18 +293,24 @@ fun CreateTaskSubjectScreen(
                         expanded = showSubjectMenu,
                         onDismissRequest = { showSubjectMenu = false }
                     ) {
-                        if (subjectsList.isEmpty()) {
+                        if (effectiveSubjectsList.isEmpty()) {
                             DropdownMenuItem(
                                 text = { Text("No subjects available (Create one first)") },
                                 onClick = { showSubjectMenu = false }
                             )
                         } else {
-                            subjectsList.forEach { sub ->
+                            effectiveSubjectsList.forEach { sub ->
                                 DropdownMenuItem(
-                                    text = { Text(sub.name, fontWeight = if (sub.subjectId == selectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal) },
+                                    text = {
+                                        Text(
+                                            text = sub.name,
+                                            fontWeight = if (sub.subjectId == effectiveSelectedSubject?.subjectId) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
                                     onClick = {
-                                        selectedSubject = sub
-                                        errorMessage = null
+                                        internalSelectedSubject = sub
+                                        onSelectSubject(sub)
+                                        internalErrorMessage = null
                                         showSubjectMenu = false
                                     }
                                 )
@@ -242,23 +326,29 @@ fun CreateTaskSubjectScreen(
             }
 
             DateTimeSection(
-                dueDate = dueDate,
-                time = time,
+                dueDate = effectiveDueDate,
+                time = effectiveTime,
                 onDueDateClick = { datePickerDialog.show() },
                 onTimeClick = { timePickerDialog.show() }
             )
 
             PrioritySection(
-                selectedPriority = priority,
-                onPrioritySelected = { priority = it }
+                selectedPriority = effectivePriority,
+                onPrioritySelected = {
+                    internalPriority = it
+                    onPriorityChange(it)
+                }
             )
 
             NotesInputSection(
-                notes = notes,
-                onNotesChange = { notes = it }
+                notes = effectiveNotes,
+                onNotesChange = {
+                    internalNotes = it
+                    onNotesChange(it)
+                }
             )
 
-            if (errorMessage != null) {
+            if (effectiveErrorMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = Color(0xFFFCE8E6),
@@ -266,7 +356,7 @@ fun CreateTaskSubjectScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorMessage.orEmpty(),
+                        text = effectiveErrorMessage,
                         fontSize = 13.sp,
                         color = Color(0xFFD93025),
                         fontWeight = FontWeight.SemiBold,

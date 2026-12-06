@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 
 from database import get_current_user_id, subjects_col, tasks_col
 
+from routers.reminders import cancel_task_reminders, sync_task_reminders
+
 router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
 
 
@@ -16,6 +18,7 @@ class TaskCreateRequest(BaseModel):
     subjectId: str = Field(..., min_length=1)
     title: str = Field(..., min_length=1, max_length=150)
     dueDate: str  # "YYYY-MM-DD"
+    dueAt: Optional[str] = None
     note: Optional[str] = Field(default=None, max_length=500)
     priority: Literal["low", "medium", "high"] = "medium"
 
@@ -24,6 +27,7 @@ class TaskUpdateRequest(BaseModel):
     subjectId: Optional[str] = Field(default=None, min_length=1)
     title: Optional[str] = Field(default=None, min_length=1, max_length=150)
     dueDate: Optional[str] = None
+    dueAt: Optional[str] = None
     note: Optional[str] = Field(default=None, max_length=500)
     priority: Optional[Literal["low", "medium", "high"]] = None
     isCompleted: Optional[bool] = None
@@ -37,6 +41,21 @@ def validate_iso_date(date_str: str, field_name: str = "dueDate") -> date:
     except ValueError:
         raise HTTPException(status_code=400, detail=f"{field_name} must be YYYY-MM-DD")
 
+def resolve_due_at(due_date_str: str, due_at_str: Optional[str]) -> str:
+    #Returns a normalized UTC ISO-8601 string. Defaults to 23:59 UTC if dueAt is omitted.
+    if not due_at_str:
+        return f"{due_date_str}T23:59:00+00:00"
+    try:
+        dt = datetime.fromisoformat(due_at_str.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="dueAt must be a valid ISO-8601 timestamp (e.g. 2026-12-10T17:00:00+08:00)",
+        )
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
 
 def serialize_task(doc: dict, subject_map: Optional[dict] = None) -> dict:
     sub_id = doc["subjectId"]
@@ -49,6 +68,7 @@ def serialize_task(doc: dict, subject_map: Optional[dict] = None) -> dict:
         "colorHex": sub_info["colorHex"] if sub_info else "#4F46E5",
         "title": doc["title"],
         "dueDate": doc["dueDate"],
+        "dueAt": doc.get("dueAt"),
         "note": doc.get("note"),
         "priority": doc.get("priority", "medium"),
         "isCompleted": doc.get("isCompleted", False),
@@ -77,6 +97,7 @@ def create_task(
         raise HTTPException(status_code=400, detail="Task title cannot be blank")
 
     validate_iso_date(payload.dueDate, "dueDate")
+    due_at_utc = resolve_due_at(payload.dueDate, payload.dueAt)
 
     subject = subjects_col.find_one({"subjectId": payload.subjectId, "userId": user_id})
     if not subject:
@@ -88,6 +109,7 @@ def create_task(
         "subjectId": payload.subjectId,
         "title": clean_title,
         "dueDate": payload.dueDate,
+        "dueAt": due_at_utc,
         "note": payload.note.strip() if payload.note else None,
         "priority": payload.priority,
         "isCompleted": False,
@@ -95,6 +117,7 @@ def create_task(
         "createdAt": datetime.now(timezone.utc).isoformat(),
     }
     tasks_col.insert_one(task_doc.copy())
+    sync_task_reminders(user_id, task_doc["taskId"], task_doc["title"], task_doc["dueAt"])
 
     subject_map = {subject["subjectId"]: subject}
     return {
@@ -191,6 +214,12 @@ def update_task(
     if payload.dueDate is not None:
         validate_iso_date(payload.dueDate, "dueDate")
         updates["dueDate"] = payload.dueDate
+        if payload.dueAt is None:
+            updates["dueAt"] = resolve_due_at(payload.dueDate, None)
+
+    if payload.dueAt is not None:
+        base_date = updates.get("dueDate", task["dueDate"])
+        updates["dueAt"] = resolve_due_at(base_date, payload.dueAt)
 
     if payload.note is not None:
         updates["note"] = payload.note.strip() or None
@@ -205,6 +234,10 @@ def update_task(
     if updates:
         tasks_col.update_one({"taskId": task_id, "userId": user_id}, {"$set": updates})
         task.update(updates)
+        if task.get("isCompleted"):
+            cancel_task_reminders(task_id, user_id)
+        elif any(k in updates for k in ("dueDate", "dueAt", "title", "isCompleted")):
+            sync_task_reminders(user_id, task_id, task["title"], task["dueAt"])
 
     subject_map = get_user_subject_map(user_id)
     return {
@@ -229,6 +262,10 @@ def toggle_task_completion(
     }
     tasks_col.update_one({"taskId": task_id, "userId": user_id}, {"$set": updates})
     task.update(updates)
+    if new_status:
+        cancel_task_reminders(task_id, user_id)
+    else:
+        sync_task_reminders(user_id, task_id, task["title"], task["dueAt"])
 
     subject_map = get_user_subject_map(user_id)
     return {
@@ -245,5 +282,6 @@ def delete_task(
     deleted = tasks_col.delete_one({"taskId": task_id, "userId": user_id})
     if deleted.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Task not found")
+    cancel_task_reminders(task_id, user_id)
 
     return {"message": "Task deleted"}

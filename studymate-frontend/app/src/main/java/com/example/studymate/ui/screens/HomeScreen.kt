@@ -90,7 +90,7 @@ fun HomeScreen(
     val quickActions = listOf(
         QuickActionItem("Timeline", "View your day", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Create task", "Plan something", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
-        QuickActionItem("Create group", "Study together", Icons.Outlined.Groups, Color(0xFFD53F8C), Color(0xFFFFF5F7)),
+        QuickActionItem("Groups", "Study together", Icons.Outlined.Groups, Color(0xFFD53F8C), Color(0xFFFFF5F7)),
         QuickActionItem("Create subject", "Add a new subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
         QuickActionItem("Assistant", "Ask StudyMate", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
         QuickActionItem("Focus mode", "Start a session", Icons.Outlined.CenterFocusWeak, Color(0xFFB83280), Color(0xFFFFF5F7)),
@@ -255,7 +255,7 @@ fun HomeScreen(
                                 "Settings" -> onNavigateToSettings()
                                 "Timeline" -> onNavigateToTimeline()
                                 "Create task" -> onNavigateToCreateTask()
-                                "Create group" -> onNavigateToCreateGroup()
+                                "Groups" -> onNavigateToCreateGroup()
                                 "Create subject" -> onNavigateToCreateSubject()
                                 "Assistant" -> onNavigateToAssistant()
                                 "Focus mode" -> onNavigateToFocusMode()

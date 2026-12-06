@@ -18,6 +18,8 @@ from database import (
 )
 from routers.subjects import router as subjects_router
 from routers.tasks import router as tasks_router
+from routers.groups import router as groups_router
+from routers.reminders import router as reminders_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -31,6 +33,8 @@ app.add_middleware(
 
 app.include_router(subjects_router)
 app.include_router(tasks_router)
+app.include_router(groups_router)
+app.include_router(reminders_router)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 #Request schemas
@@ -39,13 +43,13 @@ class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=30)
     password: str = Field(..., min_length=6)
     fullName: str = Field(..., min_length=1)
-    localDate: str  #"YYYY-MM-DD"
+    localDate: date  #"YYYY-MM-DD"
 
 
 class LoginRequest(BaseModel):
     identifier: str  #email OR username
     password: str
-    localDate: str   #"YYYY-MM-DD"
+    localDate: date   #"YYYY-MM-DD"
 
 
 #Core helpers
@@ -54,6 +58,14 @@ def sanitize_user(user_doc: dict) -> dict:
     clean.pop("_id", None)
     clean.pop("passwordHash", None)
     return clean
+
+def validate_logical_date(local_date: date):
+    today_utc = datetime.now(timezone.utc).date()
+    if abs((local_date - today_utc).days) > 1:
+        raise HTTPException(
+            status_code=400,
+            detail="localDate is out of range (must match current date)",
+        )
 
 
 def update_streak_and_badges(user_id: str, local_date_str: str) -> tuple[dict, list[dict]]:
@@ -145,7 +157,7 @@ def register(req: RegisterRequest):
         "pushEnabled": True,
         "emailEnabled": True,
         "inAppEnabled": True,
-        "defaultOffsetsMinutes": [1440, 60],
+        "defaultOffsetsMinutes": [10080, 4320, 1440, 60],
     })
 
     #Issue initial SessionToken so user is logged in immediately after registration 
@@ -157,7 +169,7 @@ def register(req: RegisterRequest):
     }
     tokens_col.insert_one(session_doc.copy())
 
-    streak, badges = update_streak_and_badges(user_id, req.localDate)
+    streak, badges = update_streak_and_badges(user_id, req.localDate.isoformat())
 
     return {
         "user": sanitize_user(user_doc),
@@ -169,6 +181,7 @@ def register(req: RegisterRequest):
 
 @app.post("/api/auth/login")
 def login(req: LoginRequest):
+    validate_logical_date(req.localDate)
     ident = req.identifier.strip()
     user = users_col.find_one({
         "$or": [{"email": ident.lower()}, {"username": ident}]
@@ -189,7 +202,7 @@ def login(req: LoginRequest):
     }
     tokens_col.insert_one(session_doc.copy())
 
-    streak, badges = update_streak_and_badges(user_id, req.localDate)
+    streak, badges = update_streak_and_badges(user_id, req.localDate.isoformat())
 
     return {
         "user": sanitize_user(user),
