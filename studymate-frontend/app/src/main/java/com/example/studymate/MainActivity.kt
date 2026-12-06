@@ -51,6 +51,8 @@ import com.example.studymate.data.ThemeStore
 import com.example.studymate.ui.screens.CreateSubjectScreen
 import com.example.studymate.ui.screens.CreateTaskScreen
 import com.example.studymate.ui.screens.CreateTaskSubjectScreen
+import com.example.studymate.ui.screens.FocusManager
+import com.example.studymate.ui.screens.FocusModeScreen
 import com.example.studymate.ui.screens.GroupDetailDialog
 import com.example.studymate.ui.screens.GroupDetailScreen
 import com.example.studymate.ui.screens.GroupsScreen
@@ -78,7 +80,8 @@ private enum class AppRoute {
     GROUPS,
     GROUP_DETAIL,
     CREATE_GROUP,
-    CREATE_GROUP_TASK
+    CREATE_GROUP_TASK,
+    FOCUS_MODE
 }
 
 class MainActivity : ComponentActivity() {
@@ -118,6 +121,13 @@ private fun StudyMateAuthFlow(
     var apiErrorText by remember { mutableStateOf<String?>(null) }
     var selectedGroup by remember { mutableStateOf<GroupDto?>(null) }
     var selectedGroupIdForTask by remember { mutableStateOf<String?>(null) }
+
+    val focusManager = remember(savedSession?.token) {
+        FocusManager(
+            scope = scope,
+            getAuthToken = { savedSession?.token.orEmpty() }
+        )
+    }
 
     LaunchedEffect(savedSession?.token) {
         val token = savedSession?.token.orEmpty()
@@ -221,6 +231,7 @@ private fun StudyMateAuthFlow(
             HomeScreen(
                 session = savedSession,
                 onSignOut = {
+                    focusManager.stopAndSaveSession(completedNaturally = false)
                     AuthSessionStore.clear(context)
                     savedSession = null
                     jsonResponseText = null
@@ -232,7 +243,8 @@ private fun StudyMateAuthFlow(
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
                 onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
-                onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT }
+                onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT },
+                onNavigateToFocusMode = { route = AppRoute.FOCUS_MODE }
             )
         }
 
@@ -551,6 +563,14 @@ private fun StudyMateAuthFlow(
                         }
                     }
                 }
+            )
+        }
+
+        AppRoute.FOCUS_MODE -> {
+            FocusModeScreen(
+                focusManager = focusManager,
+                authToken = savedSession?.token.orEmpty(),
+                onBackClick = { route = AppRoute.DASHBOARD }
             )
         }
     }
