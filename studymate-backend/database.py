@@ -36,6 +36,7 @@ notifications_col = db["notifications"]
 focus_sessions_col = db["focus_sessions"]
 study_posts_col = db["study_posts"]
 post_reports_col = db["post_reports"]
+chat_messages_col = db["chat_messages"]
 
 #Enforce uniqueness at the database level
 users_col.create_index("email", unique=True)
@@ -67,6 +68,7 @@ study_posts_col.create_index([("authorId", 1), ("createdAt", -1)])
 post_reports_col.create_index("reportId", unique=True)
 post_reports_col.create_index([("status", 1), ("createdAt", -1)])
 post_reports_col.create_index([("postId", 1), ("reporterId", 1)])
+chat_messages_col.create_index([("userId", 1), ("createdAt", 1)])
 
 security = HTTPBearer()
 

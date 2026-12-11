@@ -23,6 +23,7 @@ from routers.groups import router as groups_router
 from routers.reminders import router as reminders_router
 from routers.focus import router as focus_router
 from routers.posts import router as posts_router
+from routers.chatbot import router as chatbot_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -41,6 +42,8 @@ app.include_router(groups_router)
 app.include_router(reminders_router)
 app.include_router(focus_router)
 app.include_router(posts_router)
+app.include_router(chatbot_router)
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 #Request schemas
