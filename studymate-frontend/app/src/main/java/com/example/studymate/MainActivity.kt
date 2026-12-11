@@ -373,7 +373,8 @@ private fun StudyMateAuthFlow(
             TimelineScreen(
                 authToken = savedSession?.token.orEmpty(),
                 onNavigateHome = { route = AppRoute.DASHBOARD },
-                onAddClick = { route = AppRoute.CREATE_TASK }
+                onAddClick = { route = AppRoute.CREATE_TASK },
+                onNavigateCommunity = { route = AppRoute.COMMUNITY }
             )
         }
 

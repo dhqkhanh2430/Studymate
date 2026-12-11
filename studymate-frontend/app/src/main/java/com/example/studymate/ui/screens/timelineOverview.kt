@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -18,19 +19,20 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -53,6 +57,11 @@ import androidx.compose.ui.unit.sp
 import com.example.studymate.data.TaskApiClient
 import com.example.studymate.data.TaskDto
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 private val TimelinePurplePrimary = Color(0xFF7D00F5)
 private val TimelinePurpleDark = Color(0xFF5D00C4)
@@ -85,7 +94,8 @@ data class TimelineDayItem(
     val dayShort: String,
     val dayNumber: Int,
     val fullDateLabel: String,
-    val hasDot: Boolean = true
+    val date: LocalDate,
+    val hasTasks: Boolean = false
 )
 
 data class TimelineSlotItem(
@@ -101,17 +111,89 @@ data class TimelineSlotItem(
     val customColor: Color? = null
 )
 
+data class ParsedTaskDate(
+    val date: LocalDate?,
+    val timeLabel: String
+)
+
+fun parseTaskDueDate(dueDateStr: String?): ParsedTaskDate {
+    if (dueDateStr.isNullOrBlank()) {
+        return ParsedTaskDate(null, "All day")
+    }
+    val raw = dueDateStr.trim()
+
+    val ymdPattern = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(AM|PM|am|pm|h)?)?""")
+    val matchYmd = ymdPattern.find(raw)
+    if (matchYmd != null) {
+        val year = matchYmd.groupValues[1].toIntOrNull() ?: 2026
+        val month = matchYmd.groupValues[2].toIntOrNull() ?: 1
+        val day = matchYmd.groupValues[3].toIntOrNull() ?: 1
+        val datePart = try { LocalDate.of(year, month, day) } catch (_: Exception) { null }
+
+        val hourStr = matchYmd.groupValues[4]
+        val minStr = matchYmd.groupValues[5].ifEmpty { "00" }
+        val amPmOrH = matchYmd.groupValues[6]
+
+        val timeLabel = if (hourStr.isNotEmpty()) {
+            val hourInt = hourStr.toIntOrNull() ?: 0
+            val formattedHour = String.format(Locale.getDefault(), "%02d", hourInt)
+            if (amPmOrH.equals("h", ignoreCase = true)) {
+                "$formattedHour:$minStr"
+            } else if (amPmOrH.isNotEmpty()) {
+                "$formattedHour:$minStr ${amPmOrH.uppercase(Locale.getDefault())}"
+            } else {
+                "$formattedHour:$minStr"
+            }
+        } else {
+            "All day"
+        }
+        return ParsedTaskDate(datePart, timeLabel)
+    }
+
+    val dmyPattern = Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM|am|pm|h)?)?""")
+    val matchDmy = dmyPattern.find(raw)
+    if (matchDmy != null) {
+        val day = matchDmy.groupValues[1].toIntOrNull() ?: 1
+        val month = matchDmy.groupValues[2].toIntOrNull() ?: 1
+        val year = matchDmy.groupValues[3].toIntOrNull() ?: 2026
+        val datePart = try { LocalDate.of(year, month, day) } catch (_: Exception) { null }
+
+        val hourStr = matchDmy.groupValues[4]
+        val minStr = matchDmy.groupValues[5].ifEmpty { "00" }
+        val amPmOrH = matchDmy.groupValues[6]
+
+        val timeLabel = if (hourStr.isNotEmpty()) {
+            val hourInt = hourStr.toIntOrNull() ?: 0
+            val formattedHour = String.format(Locale.getDefault(), "%02d", hourInt)
+            if (amPmOrH.equals("h", ignoreCase = true)) {
+                "$formattedHour:$minStr"
+            } else if (amPmOrH.isNotEmpty()) {
+                "$formattedHour:$minStr ${amPmOrH.uppercase(Locale.getDefault())}"
+            } else {
+                "$formattedHour:$minStr"
+            }
+        } else {
+            "All day"
+        }
+        return ParsedTaskDate(datePart, timeLabel)
+    }
+
+    val parsedIso = try { LocalDate.parse(raw.take(10)) } catch (_: Exception) { null }
+    return ParsedTaskDate(parsedIso, "Due")
+}
+
 fun TaskDto.toTimelineSlot(): TimelineSlotItem {
     val parsedColor = try {
         Color(android.graphics.Color.parseColor(colorHex))
     } catch (_: Exception) {
         TimelinePurplePrimary
     }
+    val parsedDate = parseTaskDueDate(dueDate)
     val subtitleText = buildString {
         if (!subjectName.isNullOrBlank()) append(subjectName)
         if (!dueDate.isNullOrBlank()) {
             if (isNotEmpty()) append(" · ")
-            append("Due ").append(dueDate)
+            append("Due: ").append(dueDate)
         }
         if (!note.isNullOrBlank()) {
             if (isNotEmpty()) append(" · ")
@@ -121,8 +203,8 @@ fun TaskDto.toTimelineSlot(): TimelineSlotItem {
     return TimelineSlotItem(
         id = taskId.hashCode(),
         taskId = taskId,
-        time = "Due",
-        durationLabel = priority.replaceFirstChar { it.uppercase() },
+        time = parsedDate.timeLabel,
+        durationLabel = priority.replaceFirstChar { it.uppercase(Locale.getDefault()) },
         title = title,
         subtitle = subtitleText.ifBlank { "No notes" },
         kind = TimelineKind.SUBJECT,
@@ -139,7 +221,8 @@ fun TimelineScreen(
     onProfileClick: () -> Unit = {},
     onAddClick: () -> Unit = {},
     onNavigateHome: () -> Unit = {},
-    onNavigateProgress: () -> Unit = {}
+    onNavigateProgress: () -> Unit = {},
+    onNavigateCommunity: () -> Unit = {}
 ) {
     BackHandler {
         onNavigateHome()
@@ -148,6 +231,7 @@ fun TimelineScreen(
     val scope = rememberCoroutineScope()
     var fetchedTasks by remember { mutableStateOf<List<TaskDto>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     fun refreshTasks() {
         if (authToken.isBlank()) return
@@ -164,21 +248,46 @@ fun TimelineScreen(
         refreshTasks()
     }
 
-    val weekDays = remember {
-        listOf(
-            TimelineDayItem("Mon", 24, "Monday, 24 June"),
-            TimelineDayItem("Tue", 25, "Tuesday, 25 June"),
-            TimelineDayItem("Wed", 26, "Wednesday, 26 June"),
-            TimelineDayItem("Thu", 27, "Thursday, 27 June"),
-            TimelineDayItem("Fri", 28, "Friday, 28 June")
+    val context = LocalContext.current
+    val datePickerDialog = remember(context, selectedDate) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
+            },
+            selectedDate.year,
+            selectedDate.monthValue - 1,
+            selectedDate.dayOfMonth
         )
     }
-    var selectedDayIndex by remember { mutableIntStateOf(2) }
-    var monthLabel by remember { mutableStateOf("June 2025") }
 
-    val slots = remember(fetchedTasks) {
+    val weekDays = remember(selectedDate, fetchedTasks) {
+        val startOfWeek = selectedDate.with(DayOfWeek.MONDAY)
+        val taskDates = fetchedTasks.mapNotNull { parseTaskDueDate(it.dueDate).date }.toSet()
+
+        (0..6).map { dayOffset ->
+            val d = startOfWeek.plusDays(dayOffset.toLong())
+            TimelineDayItem(
+                dayShort = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(3),
+                dayNumber = d.dayOfMonth,
+                fullDateLabel = d.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")),
+                date = d,
+                hasTasks = taskDates.contains(d)
+            )
+        }
+    }
+
+    val monthLabel = remember(selectedDate) {
+        selectedDate.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    }
+
+    val slots = remember(fetchedTasks, selectedDate) {
         if (fetchedTasks.isNotEmpty()) {
-            fetchedTasks.map { it.toTimelineSlot() }
+            val matching = fetchedTasks.filter { task ->
+                val parsed = parseTaskDueDate(task.dueDate)
+                parsed.date == null || parsed.date == selectedDate
+            }
+            matching.map { it.toTimelineSlot() }
         } else {
             defaultTimelineSlots
         }
@@ -187,7 +296,9 @@ fun TimelineScreen(
     val completedCount = slots.count { it.isCompleted }
     val totalCount = slots.size.coerceAtLeast(1)
     val progressFraction = completedCount.toFloat() / totalCount.toFloat()
-    val currentDay = weekDays[selectedDayIndex]
+    val fullDateTitle = remember(selectedDate) {
+        selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy"))
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -211,7 +322,7 @@ fun TimelineScreen(
                 selectedTabIndex = 1,
                 onHomeClick = onNavigateHome,
                 onTimelineClick = {},
-                onProgressClick = onNavigateProgress
+                onCommunityClick = onNavigateCommunity
             )
         }
     ) { innerPadding ->
@@ -306,54 +417,79 @@ fun TimelineScreen(
                     }
                 }
 
-                // Month Selector + Week Strip
+                // Month Selector + Perfectly Fitted 7-Day Strip
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronLeft,
-                                contentDescription = "Previous week",
-                                tint = TimelineTextSecondary,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        if (selectedDayIndex > 0) {
-                                            selectedDayIndex -= 1
-                                        } else {
-                                            monthLabel = "May 2025"
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronLeft,
+                                    contentDescription = "Previous week",
+                                    tint = TimelineTextSecondary,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            selectedDate = selectedDate.minusWeeks(1)
                                         }
-                                    }
-                            )
-
-                            Text(
-                                text = monthLabel,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TimelineTextPrimary
-                            )
-
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Next week",
-                                tint = TimelineTextSecondary,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        if (selectedDayIndex < weekDays.lastIndex) {
-                                            selectedDayIndex += 1
-                                        } else {
-                                            monthLabel = "July 2025"
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = "Next week",
+                                    tint = TimelineTextSecondary,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            selectedDate = selectedDate.plusWeeks(1)
                                         }
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { datePickerDialog.show() }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DateRange,
+                                    contentDescription = "Select date",
+                                    tint = TimelinePurplePrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = monthLabel,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TimelineTextPrimary
+                                )
+                                if (selectedDate != LocalDate.now()) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { selectedDate = LocalDate.now() },
+                                        color = TimelinePurpleSoft,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "Today",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TimelinePurplePrimary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
                                     }
-                            )
+                                }
+                            }
                         }
 
                         Surface(
@@ -365,12 +501,12 @@ fun TimelineScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                weekDays.forEachIndexed { index, day ->
-                                    val isSelected = index == selectedDayIndex
+                                weekDays.forEach { day ->
+                                    val isSelected = day.date == selectedDate
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
@@ -389,29 +525,31 @@ fun TimelineScreen(
                                                     )
                                                 }
                                             )
-                                            .clickable { selectedDayIndex = index }
+                                            .clickable { selectedDate = day.date }
                                             .padding(vertical = 10.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
                                             text = day.dayShort,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = if (isSelected) Color.White.copy(alpha = 0.9f) else TimelineTextSecondary
                                         )
                                         Text(
                                             text = day.dayNumber.toString(),
-                                            fontSize = 17.sp,
+                                            fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isSelected) Color.White else TimelineTextPrimary
                                         )
                                         Box(
                                             modifier = Modifier
-                                                .size(4.dp)
+                                                .size(5.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (isSelected) Color.White else TimelinePurplePrimary.copy(alpha = 0.55f)
+                                                    if (isSelected) Color.White
+                                                    else if (day.hasTasks) TimelinePurplePrimary
+                                                    else Color.Transparent
                                                 )
                                         )
                                     }
@@ -421,7 +559,7 @@ fun TimelineScreen(
                     }
                 }
 
-                // TODAY'S PLAN + Date + Progress Ring
+                // PLAN / SCHEDULE Header + Date + Progress Ring
                 item {
                     Row(
                         modifier = Modifier
@@ -432,15 +570,15 @@ fun TimelineScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = if (fetchedTasks.isNotEmpty()) "YOUR TASKS (${fetchedTasks.size})" else "TODAY'S PLAN",
+                                text = if (selectedDate == LocalDate.now()) "TODAY'S PLAN (${slots.size})" else "SCHEDULE (${slots.size})",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp,
                                 color = TimelineTextSecondary
                             )
                             Text(
-                                text = currentDay.fullDateLabel,
-                                fontSize = 20.sp,
+                                text = fullDateTitle,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TimelineTextPrimary
                             )
@@ -454,20 +592,60 @@ fun TimelineScreen(
                 }
 
                 // Timeline Slots List
-                itemsIndexed(slots, key = { index, item -> item.taskId.ifBlank { item.id.toString() } + index }) { index, slot ->
-                    TimelineRowWithAxis(
-                        slot = slot,
-                        isLast = index == slots.lastIndex,
-                        onToggleComplete = {
-                            if (authToken.isNotBlank() && slot.taskId.isNotBlank()) {
-                                scope.launch {
-                                    TaskApiClient.toggleTask(authToken, slot.taskId).onSuccess {
-                                        refreshTasks()
+                if (fetchedTasks.isNotEmpty() && slots.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            color = TimelineCardWhite,
+                            border = BorderStroke(1.dp, TimelineCardBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = TimelinePurplePrimary.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                Text(
+                                    text = "No tasks for this day",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TimelineTextPrimary
+                                )
+                                Text(
+                                    text = "Enjoy your day or tap + to schedule a task",
+                                    fontSize = 13.sp,
+                                    color = TimelineTextSecondary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    itemsIndexed(slots, key = { index, item -> item.taskId.ifBlank { item.id.toString() } + index }) { index, slot ->
+                        TimelineRowWithAxis(
+                            slot = slot,
+                            isLast = index == slots.lastIndex,
+                            onToggleComplete = {
+                                if (authToken.isNotBlank() && slot.taskId.isNotBlank()) {
+                                    scope.launch {
+                                        TaskApiClient.toggleTask(authToken, slot.taskId).onSuccess {
+                                            refreshTasks()
+                                        }
                                     }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -534,20 +712,22 @@ private fun TimelineRowWithAxis(
         // Time column
         Column(
             modifier = Modifier
-                .width(54.dp)
+                .width(60.dp)
                 .padding(top = 14.dp),
             horizontalAlignment = Alignment.End
         ) {
             Text(
                 text = slot.time,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = TimelineTextPrimary
+                color = TimelineTextPrimary,
+                maxLines = 1
             )
             Text(
                 text = slot.durationLabel,
                 fontSize = 11.sp,
-                color = TimelineTextSecondary
+                color = TimelineTextSecondary,
+                maxLines = 1
             )
         }
 
@@ -734,7 +914,7 @@ private fun TimelineBottomBar(
     selectedTabIndex: Int,
     onHomeClick: () -> Unit,
     onTimelineClick: () -> Unit,
-    onProgressClick: () -> Unit
+    onCommunityClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -763,11 +943,11 @@ private fun TimelineBottomBar(
                 onClick = onTimelineClick
             )
             TimelineNavItem(
-                label = "Progress",
+                label = "Community",
                 selected = selectedTabIndex == 2,
-                selectedIcon = Icons.Rounded.BarChart,
-                unselectedIcon = Icons.Outlined.BarChart,
-                onClick = onProgressClick
+                selectedIcon = Icons.Rounded.Groups,
+                unselectedIcon = Icons.Outlined.Groups,
+                onClick = onCommunityClick
             )
         }
     }
