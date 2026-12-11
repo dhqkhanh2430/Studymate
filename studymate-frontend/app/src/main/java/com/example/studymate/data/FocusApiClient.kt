@@ -54,12 +54,16 @@ object FocusApiClient {
         actualSeconds: Int,
         backgroundSound: String,
         status: String = "COMPLETED",
-        localDate: String = LocalDate.now().toString()
+        localDate: String = LocalDate.now().toString(),
+        subjectId: String? = null,
+        subjectName: String? = null
     ): Result<FocusSessionDto> = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply {
             put("targetType", targetType.lowercase())
             if (!targetId.isNullOrBlank()) put("targetId", targetId)
             put("targetTitle", targetTitle.trim())
+            if (!subjectId.isNullOrBlank()) put("subjectId", subjectId)
+            if (!subjectName.isNullOrBlank()) put("subjectName", subjectName.trim())
             put("plannedMinutes", plannedMinutes)
             put("actualSeconds", actualSeconds)
             put("backgroundSound", backgroundSound)

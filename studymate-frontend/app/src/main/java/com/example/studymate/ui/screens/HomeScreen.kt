@@ -108,7 +108,7 @@ fun HomeScreen(
             HomeBottomBar(
                 onHomeClick = { },
                 onTimelineClick = onNavigateToTimeline,
-                onProgressClick = onNavigateToStats
+                onCommunityClick = onNavigateToCommunity
             )
         }
     ) { paddingValues ->
@@ -167,6 +167,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFF7B1FA2), Color(0xFF9C27B0))))
+                    .clickable { onNavigateToFocusMode() }
                     .padding(20.dp)
             ) {
                 Row(
@@ -254,7 +255,7 @@ fun HomeScreen(
                     QuickActionCard(
                         item = item,
                         onClick = {
-                            when (item.title) {
+                            when (item.title.trim()) {
                                 "Settings" -> onNavigateToSettings()
                                 "Timeline" -> onNavigateToTimeline()
                                 "Create task" -> onNavigateToCreateTask()
@@ -262,9 +263,10 @@ fun HomeScreen(
                                 "Groups" -> onNavigateToCreateGroup()
                                 "Create subject" -> onNavigateToCreateSubject()
                                 "Assistant" -> onNavigateToAssistant()
-                                "Focus mode" -> onNavigateToFocusMode()
+                                "Focus mode", "Focus Mode", "Focus" -> onNavigateToFocusMode()
                                 "FSP" -> onNavigateToCommunity()
                                 "Stats" -> onNavigateToStats()
+                                else -> onNavigateToFocusMode()
                             }
                         }
                     )
@@ -308,7 +310,7 @@ fun QuickActionCard(
 fun HomeBottomBar(
     onHomeClick: () -> Unit = {},
     onTimelineClick: () -> Unit = {},
-    onProgressClick: () -> Unit = {}
+    onCommunityClick: () -> Unit = {}
 ) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 8.dp) {
         NavigationBarItem(
@@ -326,9 +328,9 @@ fun HomeBottomBar(
         )
         NavigationBarItem(
             selected = false,
-            onClick = onProgressClick,
-            icon = { Icon(Icons.Outlined.BarChart, contentDescription = null) },
-            label = { Text("Progress", fontSize = 11.sp) }
+            onClick = onCommunityClick,
+            icon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
+            label = { Text("Community", fontSize = 11.sp) }
         )
     }
 }

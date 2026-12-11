@@ -1,4 +1,4 @@
-package com.example.studymate.ui.screens
+    package com.example.studymate.ui.screens
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -528,6 +528,12 @@ class FocusManager(
             selectedTaskDto?.subjectName
         }
 
+        val resolvedSubjId = if (targetType == FocusTargetType.SUBJECT) {
+            selectedSubjectDto?.subjectId
+        } else {
+            selectedTaskDto?.subjectId
+        }
+
         if (completedNaturally) {
             playCompletionChime()
             completionCelebration = FocusCompletionInfo(
@@ -548,7 +554,9 @@ class FocusManager(
                     plannedMinutes = finishedMinutes,
                     actualSeconds = if (completedNaturally) totalPlannedSeconds else elapsedSeconds,
                     backgroundSound = activeSoundLabel(),
-                    status = if (completedNaturally) "COMPLETED" else "STOPPED_EARLY"
+                    status = if (completedNaturally) "COMPLETED" else "STOPPED_EARLY",
+                    subjectId = resolvedSubjId,
+                    subjectName = resolvedSubjName
                 ).onSuccess {
                     statusBannerText = if (completedNaturally) {
                         "Congratulations! Completed $finishedMinutes min on $targetTitle."
