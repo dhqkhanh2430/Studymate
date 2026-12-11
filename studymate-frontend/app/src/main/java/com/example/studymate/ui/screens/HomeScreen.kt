@@ -51,6 +51,7 @@ fun HomeScreen(
     onNavigateToCreateSubject: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
     onNavigateToFocusMode: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
     onNavigateToStats: () -> Unit = {}
 ) {
     val textDark = MaterialTheme.colorScheme.onBackground
@@ -262,6 +263,7 @@ fun HomeScreen(
                                 "Create subject" -> onNavigateToCreateSubject()
                                 "Assistant" -> onNavigateToAssistant()
                                 "Focus mode" -> onNavigateToFocusMode()
+                                "FSP" -> onNavigateToCommunity()
                                 "Stats" -> onNavigateToStats()
                             }
                         }

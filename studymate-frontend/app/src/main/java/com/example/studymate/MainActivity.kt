@@ -44,10 +44,12 @@ import com.example.studymate.data.ClassManager
 import com.example.studymate.data.GroupDto
 import com.example.studymate.data.PersistedSession
 import com.example.studymate.data.SettingsManager
+import com.example.studymate.data.StudyPostDto
 import com.example.studymate.data.TaskManager
+import com.example.studymate.data.ThemeStore
+import com.example.studymate.ui.screens.CommunityScreen
 import com.example.studymate.ui.screens.CreateClassScreen
 import com.example.studymate.ui.screens.CreateGroupScreen
-import com.example.studymate.data.ThemeStore
 import com.example.studymate.ui.screens.CreateSubjectScreen
 import com.example.studymate.ui.screens.CreateTaskScreen
 import com.example.studymate.ui.screens.CreateTaskSubjectScreen
@@ -57,6 +59,7 @@ import com.example.studymate.ui.screens.GroupDetailDialog
 import com.example.studymate.ui.screens.GroupDetailScreen
 import com.example.studymate.ui.screens.GroupsScreen
 import com.example.studymate.ui.screens.HomeScreen
+import com.example.studymate.ui.screens.NewStudyPostScreen
 import com.example.studymate.ui.screens.ReminderSettingsScreen
 import com.example.studymate.ui.screens.SettingsScreen
 import com.example.studymate.ui.screens.StatusToastBanner
@@ -81,7 +84,9 @@ private enum class AppRoute {
     GROUP_DETAIL,
     CREATE_GROUP,
     CREATE_GROUP_TASK,
-    FOCUS_MODE
+    FOCUS_MODE,
+    COMMUNITY,
+    NEW_STUDY_POST
 }
 
 class MainActivity : ComponentActivity() {
@@ -121,6 +126,7 @@ private fun StudyMateAuthFlow(
     var apiErrorText by remember { mutableStateOf<String?>(null) }
     var selectedGroup by remember { mutableStateOf<GroupDto?>(null) }
     var selectedGroupIdForTask by remember { mutableStateOf<String?>(null) }
+    var editingStudyPost by remember { mutableStateOf<StudyPostDto?>(null) }
 
     val focusManager = remember(savedSession?.token) {
         FocusManager(
@@ -244,7 +250,8 @@ private fun StudyMateAuthFlow(
                 onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT },
-                onNavigateToFocusMode = { route = AppRoute.FOCUS_MODE }
+                onNavigateToFocusMode = { route = AppRoute.FOCUS_MODE },
+                onNavigateToCommunity = { route = AppRoute.COMMUNITY }
             )
         }
 
@@ -571,6 +578,36 @@ private fun StudyMateAuthFlow(
                 focusManager = focusManager,
                 authToken = savedSession?.token.orEmpty(),
                 onBackClick = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.COMMUNITY -> {
+            CommunityScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onNewPostClick = {
+                    editingStudyPost = null
+                    route = AppRoute.NEW_STUDY_POST
+                },
+                onEditPostClick = { targetPost ->
+                    editingStudyPost = targetPost
+                    route = AppRoute.NEW_STUDY_POST
+                },
+                onHomeNavClick = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.NEW_STUDY_POST -> {
+            NewStudyPostScreen(
+                session = savedSession,
+                editingPost = editingStudyPost,
+                onCancelClick = {
+                    editingStudyPost = null
+                    route = AppRoute.COMMUNITY
+                },
+                onPostSaved = {
+                    editingStudyPost = null
+                    route = AppRoute.COMMUNITY
+                }
             )
         }
     }
