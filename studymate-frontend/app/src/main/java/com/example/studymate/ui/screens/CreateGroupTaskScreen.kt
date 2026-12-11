@@ -1,5 +1,7 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,8 +25,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -47,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -56,6 +61,8 @@ import com.example.studymate.data.GroupMemberDto
 import com.example.studymate.ui.theme.PurplePrimary
 import com.example.studymate.ui.theme.TextDark
 import com.example.studymate.ui.theme.TextGray
+import java.time.LocalDate
+import java.util.Calendar
 
 private val MemberBadgeColors = listOf(
     Color(0xFF6B46C1),
@@ -71,6 +78,8 @@ fun CreateTaskScreen(
     onTaskNameChange: (String) -> Unit = {},
     dueDate: String = "",
     onDueDateChange: (String) -> Unit = {},
+    time: String = "5:00 PM",
+    onTimeChange: (String) -> Unit = {},
     priority: String = "Medium",
     onPriorityChange: (String) -> Unit = {},
     notes: String = "",
@@ -99,6 +108,41 @@ fun CreateTaskScreen(
 
     val members: List<GroupMemberDto> = selectedGroup?.members.orEmpty()
     val allSelected = members.isNotEmpty() && selectedMemberIds.size == members.size
+
+    val context = LocalContext.current
+    val calendar = Calendar.getInstance()
+    val initialYear = calendar.get(Calendar.YEAR)
+    val initialMonth = calendar.get(Calendar.MONTH)
+    val initialDay = calendar.get(Calendar.DAY_OF_MONTH)
+
+    val datePickerDialog = remember(context) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
+                onDueDateChange(selectedDate.toString())
+            },
+            initialYear,
+            initialMonth,
+            initialDay
+        )
+    }
+
+    val timePickerDialog = remember(context) {
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val isPm = hourOfDay >= 12
+                val hour12 = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
+                val minuteFormatted = String.format(java.util.Locale.getDefault(), "%02d", minute)
+                val amPm = if (isPm) "PM" else "AM"
+                onTimeChange("$hour12:$minuteFormatted $amPm")
+            },
+            17,
+            0,
+            false
+        )
+    }
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
@@ -293,59 +337,104 @@ fun CreateTaskScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Due date & Priority
+            // Due date & Time (Calendar & Time Picker Dialogs)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Due date (YYYY-MM-DD)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Text(text = "Due date", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                     Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = dueDate,
-                        onValueChange = onDueDateChange,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PurplePrimary,
-                            unfocusedBorderColor = Color(0xFFF0EDF5),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+                            .clickable { datePickerDialog.show() }
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DateRange,
+                            contentDescription = null,
+                            tint = PurplePrimary,
+                            modifier = Modifier.size(18.dp)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = dueDate.ifBlank { LocalDate.now().toString() },
+                            fontSize = 13.sp,
+                            color = TextDark,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Priority", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Text(text = "Time", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+                            .clickable { timePickerDialog.show() }
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf("Low", "Medium", "High").forEach { level ->
-                            val active = priority.equals(level, ignoreCase = true)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(54.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (active) Color(0xFFF3E8FF) else Color.White)
-                                    .border(
-                                        1.dp,
-                                        if (active) PurplePrimary else Color(0xFFF0EDF5),
-                                        RoundedCornerShape(14.dp)
-                                    )
-                                    .clickable { onPriorityChange(level) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = level.take(3),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (active) PurplePrimary else TextGray,
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            tint = PurplePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = time.ifBlank { "5:00 PM" },
+                            fontSize = 13.sp,
+                            color = TextDark,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Priority
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(text = "Priority", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("Low", "Medium", "High").forEach { level ->
+                        val active = priority.equals(level, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (active) Color(0xFFF3E8FF) else Color.White)
+                                .border(
+                                    1.dp,
+                                    if (active) PurplePrimary else Color(0xFFF0EDF5),
+                                    RoundedCornerShape(14.dp)
                                 )
-                            }
+                                .clickable { onPriorityChange(level) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = level,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) PurplePrimary else TextGray,
+                            )
                         }
                     }
                 }

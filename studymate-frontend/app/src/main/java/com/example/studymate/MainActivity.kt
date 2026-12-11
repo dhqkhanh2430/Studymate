@@ -524,6 +524,8 @@ private fun StudyMateAuthFlow(
                 onTaskNameChange = { taskManager.groupTaskName = it },
                 dueDate = taskManager.groupDueDate,
                 onDueDateChange = { taskManager.groupDueDate = it },
+                time = taskManager.groupTime,
+                onTimeChange = { taskManager.groupTime = it },
                 priority = taskManager.groupPriority,
                 onPriorityChange = { taskManager.groupPriority = it },
                 notes = taskManager.groupNotes,
