@@ -34,6 +34,7 @@ class TaskManager(
     // Group Task State
     var groupTaskName by mutableStateOf("")
     var groupDueDate by mutableStateOf(defaultTomorrowDate())
+    var groupTime by mutableStateOf("5:00 PM")
     var groupPriority by mutableStateOf("Medium")
     var groupNotes by mutableStateOf("")
     var groupsList by mutableStateOf<List<GroupDto>>(emptyList())
@@ -73,6 +74,12 @@ class TaskManager(
             return
         }
 
+        val cleanDueDate = if (!subjectDueDate.contains(" ") && subjectTime.isNotBlank()) {
+            "${subjectDueDate.trim()} ${subjectTime.trim()}"
+        } else {
+            subjectDueDate.trim()
+        }
+
         scope.launch {
             isSubjectTaskLoading = true
             subjectTaskError = null
@@ -80,7 +87,7 @@ class TaskManager(
                 token = token,
                 subjectId = targetSubject.subjectId,
                 title = trimmedTaskName,
-                dueDate = subjectDueDate.trim(),
+                dueDate = cleanDueDate,
                 note = subjectNotes.trim().ifBlank { null },
                 priority = subjectPriority.lowercase()
             ).onSuccess {
@@ -146,6 +153,12 @@ class TaskManager(
             return
         }
 
+        val cleanDueDate = if (!groupDueDate.contains(" ") && groupTime.isNotBlank()) {
+            "${groupDueDate.trim()} ${groupTime.trim()}"
+        } else {
+            groupDueDate.trim()
+        }
+
         scope.launch {
             isGroupTaskSubmitting = true
             groupTaskError = null
@@ -153,7 +166,7 @@ class TaskManager(
                 token = token,
                 groupId = group.groupId,
                 title = cleanTitle,
-                dueDate = groupDueDate.trim(),
+                dueDate = cleanDueDate,
                 note = groupNotes.trim().ifBlank { null },
                 priority = groupPriority.lowercase(),
                 assignedTo = selectedMemberIds.toList(),
