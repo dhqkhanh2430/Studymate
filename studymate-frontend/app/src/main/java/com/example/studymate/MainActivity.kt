@@ -624,6 +624,7 @@ private fun StudyMateAuthFlow(
 
         AppRoute.ASSISTANT -> {
             AssistantScreen(
+                authToken = savedSession?.token.orEmpty(),
                 onBackClick = { route = AppRoute.DASHBOARD }
             )
         }
