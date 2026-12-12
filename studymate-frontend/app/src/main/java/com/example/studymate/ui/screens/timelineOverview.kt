@@ -318,7 +318,7 @@ fun TimelineScreen(
             }
         },
         bottomBar = {
-            TimelineBottomBar(
+            HomeBottomBar(
                 selectedTabIndex = 1,
                 onHomeClick = onNavigateHome,
                 onTimelineClick = {},
@@ -472,11 +472,8 @@ fun TimelineScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = TimelineTextPrimary
                                 )
-                                if (selectedDate != LocalDate.now()) {
+                                if (selectedDate == LocalDate.now()) {
                                     Surface(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable { selectedDate = LocalDate.now() },
                                         color = TimelinePurpleSoft,
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
@@ -485,6 +482,22 @@ fun TimelineScreen(
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TimelinePurplePrimary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                } else {
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { selectedDate = LocalDate.now() },
+                                        color = TimelinePurplePrimary,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "Go to Today",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }

@@ -37,7 +37,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.AdminPanelSettings
@@ -171,8 +173,8 @@ fun CommunityScreen(
     onNewPostClick: () -> Unit = {},
     onEditPostClick: (StudyPostDto) -> Unit = {},
     onHomeNavClick: () -> Unit = {},
-    onCommunityNavClick: () -> Unit = {},
-    onProgressNavClick: () -> Unit = {}
+    onTimelineNavClick: () -> Unit = {},
+    onCommunityNavClick: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
 
@@ -298,10 +300,11 @@ fun CommunityScreen(
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            CommunityBottomNavBar(
+            HomeBottomBar(
+                selectedTabIndex = 2,
                 onHomeClick = onHomeNavClick,
-                onCommunityClick = onCommunityNavClick,
-                onProgressClick = onProgressNavClick
+                onTimelineClick = onTimelineNavClick,
+                onCommunityClick = onCommunityNavClick
             )
         }
     ) { innerPadding ->
@@ -2306,8 +2309,8 @@ private fun CommunityAvatarCircle(
 @Composable
 private fun CommunityBottomNavBar(
     onHomeClick: () -> Unit,
-    onCommunityClick: () -> Unit,
-    onProgressClick: () -> Unit
+    onTimelineClick: () -> Unit,
+    onCommunityClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -2329,18 +2332,18 @@ private fun CommunityBottomNavBar(
                 onClick = onHomeClick
             )
             CommunityNavTab(
+                label = "Timeline",
+                selected = false,
+                selectedIcon = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                unselectedIcon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                onClick = onTimelineClick
+            )
+            CommunityNavTab(
                 label = "Community",
                 selected = true,
                 selectedIcon = Icons.Rounded.Groups,
                 unselectedIcon = Icons.Outlined.Groups,
                 onClick = onCommunityClick
-            )
-            CommunityNavTab(
-                label = "Progress",
-                selected = false,
-                selectedIcon = Icons.Rounded.BarChart,
-                unselectedIcon = Icons.Outlined.BarChart,
-                onClick = onProgressClick
             )
         }
     }
