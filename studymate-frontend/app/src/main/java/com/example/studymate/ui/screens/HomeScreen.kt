@@ -10,7 +10,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -97,15 +102,30 @@ fun HomeScreen(
         QuickActionItem("Create subject", "Add a new subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
         QuickActionItem("Assistant", "Ask StudyMate", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
         QuickActionItem("Focus mode", "Start a session", Icons.Outlined.CenterFocusWeak, Color(0xFFB83280), Color(0xFFFFF5F7)),
-        QuickActionItem("FSP", "Studyscrolling", Icons.Outlined.Description, Color(0xFF38A169), Color(0xFFF0FFF4)),
         QuickActionItem("Stats", "Track progress", Icons.Outlined.BarChart, Color(0xFF319795), Color(0xFFE6FFFA)),
         QuickActionItem("Settings", "Make it yours", Icons.Outlined.Settings, Color(0xFF4A5568), Color(0xFFF7FAFC))
     )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onNavigateToAssistant,
+                shape = CircleShape,
+                containerColor = PurplePrimary,
+                contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = "Ask AI Assistant",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        },
         bottomBar = {
             HomeBottomBar(
+                selectedTabIndex = 0,
                 onHomeClick = { },
                 onTimelineClick = onNavigateToTimeline,
                 onCommunityClick = onNavigateToCommunity
@@ -167,7 +187,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFF7B1FA2), Color(0xFF9C27B0))))
-                    .clickable { onNavigateToFocusMode() }
+                    .clickable { onNavigateToTimeline() }
                     .padding(20.dp)
             ) {
                 Row(
@@ -239,7 +259,22 @@ fun HomeScreen(
                     Text(text = "Quick actions", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = textDark)
                     Text(text = "Everything you need, right here", fontSize = 13.sp, color = textGray)
                 }
-                Text(text = "Edit", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PurplePrimary, modifier = Modifier.clickable { })
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onNavigateToStats() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.BarChart,
+                        contentDescription = "Stats",
+                        tint = PurplePrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(text = "Stats", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -308,29 +343,77 @@ fun QuickActionCard(
 
 @Composable
 fun HomeBottomBar(
+    selectedTabIndex: Int = 0,
     onHomeClick: () -> Unit = {},
     onTimelineClick: () -> Unit = {},
     onCommunityClick: () -> Unit = {}
 ) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 8.dp) {
         NavigationBarItem(
-            selected = true,
+            selected = selectedTabIndex == 0,
             onClick = onHomeClick,
-            icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
-            label = { Text("Home", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-            colors = NavigationBarItemDefaults.colors(selectedIconColor = PurplePrimary, selectedTextColor = PurplePrimary, indicatorColor = PurpleLightBg)
+            icon = {
+                Icon(
+                    imageVector = if (selectedTabIndex == 0) Icons.Rounded.Home else Icons.Outlined.Home,
+                    contentDescription = "Home"
+                )
+            },
+            label = {
+                Text(
+                    text = "Home",
+                    fontSize = 11.sp,
+                    fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.SemiBold
+                )
+            },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = PurplePrimary,
+                selectedTextColor = PurplePrimary,
+                indicatorColor = PurpleLightBg
+            )
         )
         NavigationBarItem(
-            selected = false,
+            selected = selectedTabIndex == 1,
             onClick = onTimelineClick,
-            icon = { Icon(Icons.Outlined.FormatListBulleted, contentDescription = null) },
-            label = { Text("Timeline", fontSize = 11.sp) }
+            icon = {
+                Icon(
+                    imageVector = if (selectedTabIndex == 1) Icons.AutoMirrored.Rounded.FormatListBulleted else Icons.AutoMirrored.Outlined.FormatListBulleted,
+                    contentDescription = "Timeline"
+                )
+            },
+            label = {
+                Text(
+                    text = "Timeline",
+                    fontSize = 11.sp,
+                    fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal
+                )
+            },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = PurplePrimary,
+                selectedTextColor = PurplePrimary,
+                indicatorColor = PurpleLightBg
+            )
         )
         NavigationBarItem(
-            selected = false,
+            selected = selectedTabIndex == 2,
             onClick = onCommunityClick,
-            icon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
-            label = { Text("Community", fontSize = 11.sp) }
+            icon = {
+                Icon(
+                    imageVector = if (selectedTabIndex == 2) Icons.Rounded.Groups else Icons.Outlined.Groups,
+                    contentDescription = "Community"
+                )
+            },
+            label = {
+                Text(
+                    text = "Community",
+                    fontSize = 11.sp,
+                    fontWeight = if (selectedTabIndex == 2) FontWeight.Bold else FontWeight.Normal
+                )
+            },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = PurplePrimary,
+                selectedTextColor = PurplePrimary,
+                indicatorColor = PurpleLightBg
+            )
         )
     }
 }

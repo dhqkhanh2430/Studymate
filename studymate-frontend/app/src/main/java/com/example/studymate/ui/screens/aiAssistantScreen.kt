@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -34,8 +36,13 @@ data class AssistantSuggestion(
 @Composable
 fun AssistantScreen(
     onMenuClick: () -> Unit = {},
+    onBackClick: () -> Unit = onMenuClick,
     onNewChatClick: () -> Unit = {}
 ) {
+    BackHandler {
+        onBackClick()
+    }
+
     var promptText by remember { mutableStateOf("") }
 
     val suggestions = listOf(
@@ -46,41 +53,6 @@ fun AssistantScreen(
 
     Scaffold(
         containerColor = Color(0xFFFCFAFF),
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Nút Menu bên trái
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, CardBorder, CircleShape)
-                        .clickable { onMenuClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Menu, contentDescription = "Menu", tint = TextDark, modifier = Modifier.size(20.dp))
-                }
-
-                // Nút tạo đoạn chat mới bên phải
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, CardBorder, CircleShape)
-                        .clickable { onNewChatClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "New Chat", tint = TextDark, modifier = Modifier.size(18.dp))
-                }
-            }
-        },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -188,12 +160,57 @@ fun AssistantScreen(
                 .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Top Header Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, CardBorder, CircleShape)
+                        .clickable { onBackClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Text(
+                    text = "StudyMate AI",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, CardBorder, CircleShape)
+                        .clickable { onNewChatClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = "New Chat", tint = TextDark, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Icon AI trung tâm có hiệu ứng đổ bóng tím
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(68.dp)
                     .shadow(16.dp, RoundedCornerShape(22.dp), spotColor = PurplePrimary)
                     .clip(RoundedCornerShape(22.dp))
                     .background(
@@ -207,11 +224,11 @@ fun AssistantScreen(
                     imageVector = Icons.Outlined.AutoAwesome,
                     contentDescription = "Study AI",
                     tint = Color.White,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "YOUR PERSONAL STUDY COMPANION",
@@ -221,18 +238,18 @@ fun AssistantScreen(
                 letterSpacing = 1.sp
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = "Welcome, how can I assist you with your study?",
-                fontSize = 24.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextDark,
                 textAlign = TextAlign.Center,
-                lineHeight = 30.sp
+                lineHeight = 28.sp
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "Ask a question, explore a topic, or upload notes to get started.",
@@ -242,10 +259,10 @@ fun AssistantScreen(
                 lineHeight = 18.sp
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Danh sách 3 thẻ gợi ý
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 suggestions.forEach { item ->
                     SuggestionCard(
                         item = item,

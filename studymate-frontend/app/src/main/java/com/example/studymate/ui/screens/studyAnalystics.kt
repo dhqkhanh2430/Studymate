@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
-import androidx.compose.foundation.layout.width
+
+import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,11 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,11 +56,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private val InsightsPurplePrimary = Color(0xFF7D00F5)
 private val InsightsPurpleDark = Color(0xFF3A125E)
@@ -77,8 +87,7 @@ private val InsightsBrownAccent = Color(0xFF9C5700)
 
 enum class InsightPeriod(val label: String) {
     WEEK("Week"),
-    MONTH("Month"),
-    SEMESTER("Semester")
+    MONTH("Month")
 }
 
 data class DailyFocusBar(
@@ -101,31 +110,68 @@ data class SubjectInsightItem(
 fun StudyInsightsScreen(
     onHomeClick: () -> Unit = {},
     onTimelineClick: () -> Unit = {},
-    onProgressClick: () -> Unit = {}
+    onCommunityClick: () -> Unit = {}
 ) {
+    androidx.activity.compose.BackHandler {
+        onHomeClick()
+    }
+
     var selectedPeriod by remember { mutableStateOf(InsightPeriod.WEEK) }
-    var periodIndex by remember { mutableIntStateOf(1) }
+    var referenceDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val dateRanges = remember {
-        listOf(
-            "9–15 November 2026",
-            "16–22 November 2026",
-            "23–29 November 2026"
+    val context = LocalContext.current
+    val datePickerDialog = remember(context, referenceDate) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                referenceDate = LocalDate.of(year, month + 1, dayOfMonth)
+            },
+            referenceDate.year,
+            referenceDate.monthValue - 1,
+            referenceDate.dayOfMonth
         )
     }
 
-    val dailyBars = remember {
-        listOf(
-            DailyFocusBar("M", 2.0f, "2"),
-            DailyFocusBar("T", 3.0f, "3"),
-            DailyFocusBar("W", 2.5f, "2.5"),
-            DailyFocusBar("T", 4.0f, "4", isHighlighted = true),
-            DailyFocusBar("F", 3.5f, "3.5"),
-            DailyFocusBar("S", 2.0f, "2"),
-            DailyFocusBar("S", 1.5f, "1.5")
-        )
+    val dateRangeLabel = remember(selectedPeriod, referenceDate) {
+        if (selectedPeriod == InsightPeriod.WEEK) {
+            val startOfWeek = referenceDate.with(DayOfWeek.MONDAY)
+            val endOfWeek = startOfWeek.plusDays(6)
+            if (startOfWeek.month == endOfWeek.month) {
+                "${startOfWeek.dayOfMonth} – ${endOfWeek.dayOfMonth} ${startOfWeek.format(DateTimeFormatter.ofPattern("MMMM yyyy"))}"
+            } else {
+                "${startOfWeek.dayOfMonth} ${startOfWeek.format(DateTimeFormatter.ofPattern("MMM"))} – ${endOfWeek.dayOfMonth} ${endOfWeek.format(DateTimeFormatter.ofPattern("MMM yyyy"))}"
+            }
+        } else {
+            referenceDate.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+        }
     }
-    var selectedBarIndex by remember { mutableIntStateOf(3) }
+
+    val dailyBars = remember(selectedPeriod, referenceDate) {
+        if (selectedPeriod == InsightPeriod.WEEK) {
+            val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
+            val baseHours = listOf(2.0f, 3.0f, 2.5f, 4.0f, 3.5f, 2.0f, 1.5f)
+            dayLetters.mapIndexed { idx, day ->
+                DailyFocusBar(
+                    dayShort = day,
+                    hours = baseHours[idx],
+                    valueLabel = if (baseHours[idx] % 1f == 0f) baseHours[idx].toInt().toString() else baseHours[idx].toString(),
+                    isHighlighted = idx == 3
+                )
+            }
+        } else {
+            val weekLabels = listOf("W1", "W2", "W3", "W4")
+            val baseHours = listOf(18.5f, 22.0f, 20.5f, 16.0f)
+            weekLabels.mapIndexed { idx, wLabel ->
+                DailyFocusBar(
+                    dayShort = wLabel,
+                    hours = baseHours[idx],
+                    valueLabel = "${baseHours[idx].toInt()}h",
+                    isHighlighted = idx == 1
+                )
+            }
+        }
+    }
+    var selectedBarIndex by remember { mutableIntStateOf(1) }
 
     val subjects = remember {
         listOf(
@@ -159,10 +205,11 @@ fun StudyInsightsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            StudyInsightsBottomBar(
+            HomeBottomBar(
+                selectedTabIndex = 2,
                 onHomeClick = onHomeClick,
                 onTimelineClick = onTimelineClick,
-                onProgressClick = onProgressClick
+                onCommunityClick = onCommunityClick
             )
         }
     ) { innerPadding ->
@@ -186,27 +233,51 @@ fun StudyInsightsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Header: STUDYMATE + Your study insights + Chart icon badge
+                // Header: Back button + STUDYMATE + Your study insights + Chart icon badge
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "STUDYMATE",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.4.sp,
-                                color = InsightsTextSecondary
-                            )
-                            Text(
-                                text = "Your study insights",
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = InsightsTextPrimary
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onHomeClick() },
+                                shape = CircleShape,
+                                color = InsightsCardWhite,
+                                border = BorderStroke(1.dp, InsightsCardBorder)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronLeft,
+                                        contentDescription = "Back to home",
+                                        tint = InsightsTextPrimary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "STUDYMATE",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.4.sp,
+                                    color = InsightsTextSecondary
+                                )
+                                Text(
+                                    text = "Your study insights",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = InsightsTextPrimary
+                                )
+                            }
                         }
 
                         Box(
@@ -226,7 +297,7 @@ fun StudyInsightsScreen(
                     }
                 }
 
-                // Segmented Control: Week / Month / Semester
+                // Segmented Control: Week / Month
                 item {
                     Row(
                         modifier = Modifier
@@ -259,7 +330,7 @@ fun StudyInsightsScreen(
                     }
                 }
 
-                // Date Range Selector (< 16–22 November 2026 >)
+                // Date Range Selector (< Week/Month Range >)
                 item {
                     Row(
                         modifier = Modifier
@@ -273,29 +344,52 @@ fun StudyInsightsScreen(
                             contentDescription = "Previous range",
                             tint = InsightsTextSecondary,
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
                                 .clickable {
-                                    if (periodIndex > 0) periodIndex -= 1
+                                    referenceDate = if (selectedPeriod == InsightPeriod.WEEK) {
+                                        referenceDate.minusWeeks(1)
+                                    } else {
+                                        referenceDate.minusMonths(1)
+                                    }
                                 }
                         )
 
-                        Text(
-                            text = dateRanges[periodIndex],
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = InsightsTextPrimary
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { datePickerDialog.show() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DateRange,
+                                contentDescription = "Select date",
+                                tint = InsightsPurplePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = dateRangeLabel,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = InsightsTextPrimary
+                            )
+                        }
 
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Next range",
                             tint = InsightsTextSecondary,
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
                                 .clickable {
-                                    if (periodIndex < dateRanges.lastIndex) periodIndex += 1
+                                    referenceDate = if (selectedPeriod == InsightPeriod.WEEK) {
+                                        referenceDate.plusWeeks(1)
+                                    } else {
+                                        referenceDate.plusMonths(1)
+                                    }
                                 }
                         )
                     }
@@ -323,7 +417,7 @@ fun StudyInsightsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "THIS WEEK'S PROGRESS",
+                                text = if (selectedPeriod == InsightPeriod.WEEK) "THIS WEEK'S PROGRESS" else "THIS MONTH'S PROGRESS",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp,
@@ -343,12 +437,12 @@ fun StudyInsightsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "24 of 30 tasks complete",
+                                    text = if (selectedPeriod == InsightPeriod.WEEK) "24 of 30 tasks complete" else "88 of 105 tasks complete",
                                     fontSize = 13.sp,
                                     color = Color.White.copy(alpha = 0.72f)
                                 )
                                 Text(
-                                    text = "80%",
+                                    text = if (selectedPeriod == InsightPeriod.WEEK) "80%" else "84%",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -365,7 +459,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.8f)
+                                        .fillMaxWidth(if (selectedPeriod == InsightPeriod.WEEK) 0.8f else 0.84f)
                                         .fillMaxHeight()
                                         .clip(CircleShape)
                                         .background(
@@ -382,7 +476,7 @@ fun StudyInsightsScreen(
                     }
                 }
 
-                // 4 Stat Cards: Completed (24), On time (21), Late (3), Pending (6)
+                // 4 Stat Cards: Completed, On time, Late, Pending
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -390,25 +484,25 @@ fun StudyInsightsScreen(
                     ) {
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = "24",
+                            value = if (selectedPeriod == InsightPeriod.WEEK) "24" else "88",
                             label = "Completed",
                             valueColor = InsightsPurplePrimary
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = "21",
+                            value = if (selectedPeriod == InsightPeriod.WEEK) "21" else "78",
                             label = "On time",
                             valueColor = InsightsGreenText
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = "3",
+                            value = if (selectedPeriod == InsightPeriod.WEEK) "3" else "10",
                             label = "Late",
                             valueColor = InsightsAmberText
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = "6",
+                            value = if (selectedPeriod == InsightPeriod.WEEK) "6" else "17",
                             label = "Pending",
                             valueColor = InsightsTextPrimary
                         )
@@ -450,7 +544,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "18h 30m",
+                                        text = if (selectedPeriod == InsightPeriod.WEEK) "18h 30m" else "77h 00m",
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = InsightsTextPrimary
@@ -464,7 +558,7 @@ fun StudyInsightsScreen(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "2h 39m",
+                                        text = if (selectedPeriod == InsightPeriod.WEEK) "2h 39m" else "2h 34m",
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InsightsTextPrimary
@@ -478,7 +572,7 @@ fun StudyInsightsScreen(
                             }
 
                             Text(
-                                text = "+3h vs. previous week",
+                                text = if (selectedPeriod == InsightPeriod.WEEK) "+3h vs. previous week" else "+12h vs. previous month",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = InsightsGreenText
@@ -666,7 +760,7 @@ private fun StudyFocusBarChart(
     selectedIndex: Int,
     onSelectBar: (Int) -> Unit
 ) {
-    val maxHours = 4.5f
+    val maxHours = bars.maxOfOrNull { it.hours }?.coerceAtLeast(4f) ?: 4.5f
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -675,7 +769,7 @@ private fun StudyFocusBarChart(
                 .height(145.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            // Y-axis ticks (4h, 2h, 0h)
+            // Y-axis ticks
             Column(
                 modifier = Modifier
                     .height(116.dp)
@@ -683,8 +777,8 @@ private fun StudyFocusBarChart(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End
             ) {
-                Text(text = "4h", fontSize = 10.sp, color = InsightsTextSecondary)
-                Text(text = "2h", fontSize = 10.sp, color = InsightsTextSecondary)
+                Text(text = "${maxHours.toInt()}h", fontSize = 10.sp, color = InsightsTextSecondary)
+                Text(text = "${(maxHours / 2).toInt()}h", fontSize = 10.sp, color = InsightsTextSecondary)
                 Text(text = "0h", fontSize = 10.sp, color = InsightsTextSecondary)
             }
 
@@ -807,7 +901,7 @@ private fun SubjectInsightRow(item: SubjectInsightItem) {
 private fun StudyInsightsBottomBar(
     onHomeClick: () -> Unit,
     onTimelineClick: () -> Unit,
-    onProgressClick: () -> Unit
+    onCommunityClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -836,11 +930,11 @@ private fun StudyInsightsBottomBar(
                 onClick = onTimelineClick
             )
             StudyInsightsNavTab(
-                label = "Progress",
-                selected = true,
-                selectedIcon = Icons.Rounded.BarChart,
-                unselectedIcon = Icons.Outlined.BarChart,
-                onClick = onProgressClick
+                label = "Community",
+                selected = false,
+                selectedIcon = Icons.Rounded.Groups,
+                unselectedIcon = Icons.Outlined.Groups,
+                onClick = onCommunityClick
             )
         }
     }
@@ -881,7 +975,5 @@ private fun StudyInsightsNavTab(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun StudyInsightsScreenPreview() {
-    MaterialTheme {
-        StudyInsightsScreen()
-    }
+    StudyInsightsScreen()
 }

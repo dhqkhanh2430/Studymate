@@ -47,6 +47,7 @@ import com.example.studymate.data.SettingsManager
 import com.example.studymate.data.StudyPostDto
 import com.example.studymate.data.TaskManager
 import com.example.studymate.data.ThemeStore
+import com.example.studymate.ui.screens.AssistantScreen
 import com.example.studymate.ui.screens.CommunityScreen
 import com.example.studymate.ui.screens.CreateClassScreen
 import com.example.studymate.ui.screens.CreateGroupScreen
@@ -66,6 +67,7 @@ import com.example.studymate.ui.screens.StatusToastBanner
 import com.example.studymate.ui.screens.SubjectEditorDialog
 import com.example.studymate.ui.screens.SignInScreen
 import com.example.studymate.ui.screens.SignUpScreen
+import com.example.studymate.ui.screens.StudyInsightsScreen
 import com.example.studymate.ui.screens.TimelineScreen
 import com.example.studymate.ui.theme.StudyMateTheme
 import kotlinx.coroutines.launch
@@ -86,7 +88,9 @@ private enum class AppRoute {
     CREATE_GROUP_TASK,
     FOCUS_MODE,
     COMMUNITY,
-    NEW_STUDY_POST
+    NEW_STUDY_POST,
+    ASSISTANT,
+    STUDY_STATS
 }
 
 class MainActivity : ComponentActivity() {
@@ -250,8 +254,10 @@ private fun StudyMateAuthFlow(
                 onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT },
+                onNavigateToAssistant = { route = AppRoute.ASSISTANT },
                 onNavigateToFocusMode = { route = AppRoute.FOCUS_MODE },
-                onNavigateToCommunity = { route = AppRoute.COMMUNITY }
+                onNavigateToCommunity = { route = AppRoute.COMMUNITY },
+                onNavigateToStats = { route = AppRoute.STUDY_STATS }
             )
         }
 
@@ -595,7 +601,9 @@ private fun StudyMateAuthFlow(
                     editingStudyPost = targetPost
                     route = AppRoute.NEW_STUDY_POST
                 },
-                onHomeNavClick = { route = AppRoute.DASHBOARD }
+                onHomeNavClick = { route = AppRoute.DASHBOARD },
+                onTimelineNavClick = { route = AppRoute.TIMELINE },
+                onCommunityNavClick = { route = AppRoute.COMMUNITY }
             )
         }
 
@@ -611,6 +619,20 @@ private fun StudyMateAuthFlow(
                     editingStudyPost = null
                     route = AppRoute.COMMUNITY
                 }
+            )
+        }
+
+        AppRoute.ASSISTANT -> {
+            AssistantScreen(
+                onBackClick = { route = AppRoute.DASHBOARD }
+            )
+        }
+
+        AppRoute.STUDY_STATS -> {
+            StudyInsightsScreen(
+                onHomeClick = { route = AppRoute.DASHBOARD },
+                onTimelineClick = { route = AppRoute.TIMELINE },
+                onCommunityClick = { route = AppRoute.COMMUNITY }
             )
         }
     }
