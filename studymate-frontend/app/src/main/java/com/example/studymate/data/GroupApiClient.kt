@@ -194,9 +194,10 @@ object GroupApiClient {
         priority: String = "medium",
         assignedTo: List<String> = emptyList()
     ): Result<GroupTaskDto> = withContext(Dispatchers.IO) {
+        val cleanDueDate = dueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: dueDate.trim()
         val payload = JSONObject().apply {
             put("title", title.trim())
-            put("dueDate", dueDate.trim())
+            put("dueDate", cleanDueDate)
             if (!note.isNullOrBlank()) put("note", note.trim())
             put("priority", priority.lowercase())
             put("assignedTo", JSONArray(assignedTo))

@@ -104,10 +104,11 @@ object TaskApiClient {
         note: String? = null,
         priority: String = "medium"
     ): Result<TaskDto> = withContext(Dispatchers.IO) {
+        val cleanDueDate = dueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: dueDate.trim()
         val payload = JSONObject().apply {
             put("subjectId", subjectId)
             put("title", title.trim())
-            put("dueDate", dueDate)
+            put("dueDate", cleanDueDate)
             if (!note.isNullOrBlank()) put("note", note.trim())
             put("priority", priority.lowercase())
         }

@@ -74,11 +74,7 @@ class TaskManager(
             return
         }
 
-        val cleanDueDate = if (!subjectDueDate.contains(" ") && subjectTime.isNotBlank()) {
-            "${subjectDueDate.trim()} ${subjectTime.trim()}"
-        } else {
-            subjectDueDate.trim()
-        }
+        val cleanDueDate = subjectDueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: subjectDueDate.trim()
 
         scope.launch {
             isSubjectTaskLoading = true
@@ -153,11 +149,7 @@ class TaskManager(
             return
         }
 
-        val cleanDueDate = if (!groupDueDate.contains(" ") && groupTime.isNotBlank()) {
-            "${groupDueDate.trim()} ${groupTime.trim()}"
-        } else {
-            groupDueDate.trim()
-        }
+        val cleanDueDate = groupDueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: groupDueDate.trim()
 
         scope.launch {
             isGroupTaskSubmitting = true
