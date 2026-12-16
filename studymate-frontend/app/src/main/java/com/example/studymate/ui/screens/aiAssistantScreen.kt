@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,6 +52,14 @@ fun AssistantScreen(
     BackHandler {
         onBackClick()
     }
+
+    val bgContainer = Color(0xFF110722)
+    val cardSurface = Color(0xFF1E1238)
+    val cardBorder = Color(0xFF382361)
+    val textPrimary = Color(0xFFFFFFFF)
+    val textSecondary = Color(0xFFCFBFFA)
+    val purpleLightBg = Color(0xFF2E1A52)
+    val purplePrimary = PurplePrimary
 
     val scope = rememberCoroutineScope()
     var promptText by remember { mutableStateOf("") }
@@ -138,7 +147,7 @@ fun AssistantScreen(
     )
 
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = bgContainer,
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -161,8 +170,8 @@ fun AssistantScreen(
                         .fillMaxWidth()
                         .shadow(4.dp, RoundedCornerShape(24.dp), spotColor = PurplePrimary.copy(alpha = 0.08f))
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color.White)
-                        .border(1.dp, CardBorder, RoundedCornerShape(24.dp))
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
                         .padding(14.dp)
                 ) {
                     TextField(
@@ -171,7 +180,7 @@ fun AssistantScreen(
                         placeholder = {
                             Text(
                                 text = "Ask StudyMate AI anything...",
-                                color = TextGray,
+                                color = textSecondary,
                                 fontSize = 14.sp
                             )
                         },
@@ -183,7 +192,9 @@ fun AssistantScreen(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = PurplePrimary
+                            focusedTextColor = textPrimary,
+                            unfocusedTextColor = textPrimary,
+                            cursorColor = purplePrimary
                         )
                     )
 
@@ -204,7 +215,7 @@ fun AssistantScreen(
                             Icon(
                                 imageVector = Icons.Outlined.AttachFile,
                                 contentDescription = "Add files",
-                                tint = TextDark,
+                                tint = textPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -212,7 +223,7 @@ fun AssistantScreen(
                                 text = "Attach notes",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = TextDark
+                                color = textPrimary
                             )
                         }
 
@@ -221,7 +232,7 @@ fun AssistantScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (hasText) PurplePrimary else Color(0xFFE5E9F0))
+                                .background(if (hasText) purplePrimary else cardBorder)
                                 .clickable(enabled = hasText) { handleSendMessage(promptText) },
                             contentAlignment = Alignment.Center
                         ) {
@@ -235,7 +246,7 @@ fun AssistantScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.Send,
                                     contentDescription = "Send",
-                                    tint = if (hasText) Color.White else TextGray,
+                                    tint = if (hasText) Color.White else textSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -248,7 +259,7 @@ fun AssistantScreen(
                 Text(
                     text = "Study AI can make mistakes. Check important information.",
                     fontSize = 11.sp,
-                    color = TextGray,
+                    color = textSecondary,
                     textAlign = TextAlign.Center
                 )
             }
@@ -273,15 +284,15 @@ fun AssistantScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, CardBorder, CircleShape)
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, CircleShape)
                         .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = "Back",
-                        tint = TextDark,
+                        tint = textPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -290,22 +301,22 @@ fun AssistantScreen(
                     text = "StudyMate AI",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = textPrimary
                 )
 
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, CardBorder, CircleShape)
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, CircleShape)
                         .clickable {
                             onNewChatClick()
                             handleClearChat()
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.DeleteSweep, contentDescription = "Clear Chat", tint = TextDark, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.DeleteSweep, contentDescription = "Clear Chat", tint = textPrimary, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -318,14 +329,14 @@ fun AssistantScreen(
                         .padding(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = PurplePrimary, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = purplePrimary, modifier = Modifier.size(28.dp))
                 }
             } else if (messagesList.isEmpty()) {
                 // Empty state / Welcome Banner
                 Box(
                     modifier = Modifier
                         .size(68.dp)
-                        .shadow(16.dp, RoundedCornerShape(22.dp), spotColor = PurplePrimary)
+                        .shadow(16.dp, RoundedCornerShape(22.dp), spotColor = purplePrimary)
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.linearGradient(
@@ -348,7 +359,7 @@ fun AssistantScreen(
                     text = "YOUR PERSONAL STUDY COMPANION",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = PurplePrimary,
+                    color = purplePrimary,
                     letterSpacing = 1.sp
                 )
 
@@ -358,7 +369,7 @@ fun AssistantScreen(
                     text = "Welcome, how can I assist you with your study?",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark,
+                    color = textPrimary,
                     textAlign = TextAlign.Center,
                     lineHeight = 28.sp
                 )
@@ -368,7 +379,7 @@ fun AssistantScreen(
                 Text(
                     text = "Ask a question, explore a topic, or review your schedule.",
                     fontSize = 13.sp,
-                    color = TextGray,
+                    color = textSecondary,
                     textAlign = TextAlign.Center,
                     lineHeight = 18.sp
                 )
@@ -379,6 +390,12 @@ fun AssistantScreen(
                     suggestions.forEach { item ->
                         SuggestionCard(
                             item = item,
+                            cardSurface = cardSurface,
+                            cardBorder = cardBorder,
+                            textPrimary = textPrimary,
+                            textSecondary = textSecondary,
+                            purpleLightBg = purpleLightBg,
+                            purplePrimary = purplePrimary,
                             onClick = { handleSendMessage(item.title) }
                         )
                     }
@@ -394,7 +411,14 @@ fun AssistantScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(messagesList, key = { it.messageId.ifBlank { System.currentTimeMillis().toString() } }) { msg ->
-                        ChatMessageBubble(message = msg)
+                        ChatMessageBubble(
+                            message = msg,
+                            cardSurface = cardSurface,
+                            cardBorder = cardBorder,
+                            textPrimary = textPrimary,
+                            purpleLightBg = purpleLightBg,
+                            purplePrimary = purplePrimary
+                        )
                     }
 
                     if (isSendingMessage) {
@@ -407,13 +431,13 @@ fun AssistantScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.AutoAwesome,
                                     contentDescription = null,
-                                    tint = PurplePrimary,
+                                    tint = purplePrimary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "StudyMate AI is thinking...",
                                     fontSize = 12.sp,
-                                    color = TextGray
+                                    color = textSecondary
                                 )
                             }
                         }
@@ -425,7 +449,14 @@ fun AssistantScreen(
 }
 
 @Composable
-fun ChatMessageBubble(message: ChatMessageDto) {
+fun ChatMessageBubble(
+    message: ChatMessageDto,
+    cardSurface: Color = Color(0xFF1E1238),
+    cardBorder: Color = Color(0xFF382361),
+    textPrimary: Color = Color(0xFFFFFFFF),
+    purpleLightBg: Color = Color(0xFF2E1A52),
+    purplePrimary: Color = PurplePrimary
+) {
     val isUser = message.role.equals("user", ignoreCase = true)
 
     Row(
@@ -437,13 +468,13 @@ fun ChatMessageBubble(message: ChatMessageDto) {
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(PurpleLightBg),
+                    .background(purpleLightBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = PurplePrimary,
+                    tint = purplePrimary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -457,8 +488,8 @@ fun ChatMessageBubble(message: ChatMessageDto) {
                 bottomStart = if (isUser) 18.dp else 4.dp,
                 bottomEnd = if (isUser) 4.dp else 18.dp
             ),
-            color = if (isUser) PurplePrimary else Color.White,
-            border = if (!isUser) BorderStroke(1.dp, CardBorder) else null,
+            color = if (isUser) purplePrimary else cardSurface,
+            border = if (!isUser) BorderStroke(1.dp, cardBorder) else null,
             shadowElevation = if (!isUser) 2.dp else 0.dp,
             modifier = Modifier.widthIn(max = 280.dp)
         ) {
@@ -466,7 +497,7 @@ fun ChatMessageBubble(message: ChatMessageDto) {
                 text = message.content,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = if (isUser) Color.White else TextDark,
+                color = if (isUser) Color.White else textPrimary,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
             )
         }
@@ -474,13 +505,22 @@ fun ChatMessageBubble(message: ChatMessageDto) {
 }
 
 @Composable
-fun SuggestionCard(item: AssistantSuggestion, onClick: () -> Unit) {
+fun SuggestionCard(
+    item: AssistantSuggestion,
+    cardSurface: Color = Color(0xFF1E1238),
+    cardBorder: Color = Color(0xFF382361),
+    textPrimary: Color = Color(0xFFFFFFFF),
+    textSecondary: Color = Color(0xFFCFBFFA),
+    purpleLightBg: Color = Color(0xFF2E1A52),
+    purplePrimary: Color = PurplePrimary,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
-            .border(1.dp, CardBorder, RoundedCornerShape(18.dp))
+            .background(cardSurface)
+            .border(1.dp, cardBorder, RoundedCornerShape(18.dp))
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -491,13 +531,13 @@ fun SuggestionCard(item: AssistantSuggestion, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(PurpleLightBg),
+                    .background(purpleLightBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = item.icon,
                     contentDescription = null,
-                    tint = PurplePrimary,
+                    tint = purplePrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -507,13 +547,13 @@ fun SuggestionCard(item: AssistantSuggestion, onClick: () -> Unit) {
                     text = item.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = textPrimary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.subtitle,
                     fontSize = 12.sp,
-                    color = TextGray
+                    color = textSecondary
                 )
             }
         }
@@ -521,7 +561,7 @@ fun SuggestionCard(item: AssistantSuggestion, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.ChevronRight,
             contentDescription = null,
-            tint = TextGray,
+            tint = textSecondary,
             modifier = Modifier.size(20.dp)
         )
     }

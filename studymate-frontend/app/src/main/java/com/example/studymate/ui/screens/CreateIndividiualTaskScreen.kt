@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -132,7 +133,7 @@ fun CreateTaskSubjectScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CreateTaskTopBar(
                 onBackClick = onBackClick,
@@ -262,13 +263,13 @@ fun CreateTaskTopBar(
             onClick = onBackClick,
             modifier = Modifier
                 .size(44.dp)
-                .background(Color.White, CircleShape)
-                .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Outlined.ChevronLeft,
                 contentDescription = stringResource(R.string.back_content_desc),
-                tint = TextDark,
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -277,20 +278,20 @@ fun CreateTaskTopBar(
             text = stringResource(R.string.create_task_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = TextDark
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         IconButton(
             onClick = onCloseClick,
             modifier = Modifier
                 .size(44.dp)
-                .background(Color.White, CircleShape)
-                .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.close_content_desc),
-                tint = TextDark,
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -308,7 +309,7 @@ fun TaskNameInputSection(
             text = stringResource(R.string.task_name_label),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextDark
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -322,13 +323,13 @@ fun TaskNameInputSection(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                disabledContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PurplePrimary,
-                unfocusedBorderColor = Color(0xFFF0EDF5),
-                focusedTextColor = TextDark,
-                unfocusedTextColor = TextDark
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                unfocusedTextColor = MaterialTheme.colorScheme.onBackground
             ),
             singleLine = true
         )
@@ -395,7 +396,7 @@ fun ChooseSubjectSection(
             text = stringResource(R.string.choose_subject_label),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextDark
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -404,8 +405,8 @@ fun ChooseSubjectSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .clickable { onSubjectClick() }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -414,13 +415,13 @@ fun ChooseSubjectSection(
             Text(
                 text = selectedSubject,
                 fontSize = 15.sp,
-                color = TextDark,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Medium
             )
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
-                tint = TextGray
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -443,7 +444,7 @@ fun DateTimeSection(
                 text = stringResource(R.string.due_date_label),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextDark
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -452,8 +453,8 @@ fun DateTimeSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .clickable { onDueDateClick() }
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -468,7 +469,7 @@ fun DateTimeSection(
                 Text(
                     text = dueDate,
                     fontSize = 14.sp,
-                    color = TextDark,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -479,7 +480,7 @@ fun DateTimeSection(
                 text = stringResource(R.string.time_label),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextDark
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -488,8 +489,8 @@ fun DateTimeSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .clickable { onTimeClick() }
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -504,7 +505,7 @@ fun DateTimeSection(
                 Text(
                     text = time,
                     fontSize = 14.sp,
-                    color = TextDark,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -529,7 +530,7 @@ fun PrioritySection(
             text = stringResource(R.string.priority_label),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextDark
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -564,9 +565,9 @@ private fun PriorityChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = if (isSelected) Color(0xFFFAF2FE) else Color.White
-    val borderColor = if (isSelected) Color(0xFFC046D3) else Color(0xFFF0EDF5)
-    val textColor = if (isSelected) Color(0xFF5B008A) else TextDark
+    val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val borderColor = if (isSelected) PurplePrimary else MaterialTheme.colorScheme.outline
+    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onBackground
 
     Row(
         modifier = modifier
@@ -640,13 +641,13 @@ fun NotesInputSection(
             },
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                disabledContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PurplePrimary,
-                unfocusedBorderColor = Color(0xFFF0EDF5),
-                focusedTextColor = TextDark,
-                unfocusedTextColor = TextDark
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                unfocusedTextColor = MaterialTheme.colorScheme.onBackground
             )
         )
     }

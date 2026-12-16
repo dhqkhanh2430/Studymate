@@ -1,10 +1,12 @@
 package com.example.studymate.ui.screens
 
 import android.app.DatePickerDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
+import com.example.studymate.data.ThemeStore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -112,14 +115,24 @@ fun StudyInsightsScreen(
     onTimelineClick: () -> Unit = {},
     onCommunityClick: () -> Unit = {}
 ) {
-    androidx.activity.compose.BackHandler {
+    BackHandler {
         onHomeClick()
     }
+
+    val context = LocalContext.current
+    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
+    val bgTop = if (isDark) Color(0xFF110722) else InsightsBgTop
+    val bgBottom = if (isDark) Color(0xFF1C0A38) else InsightsBgBottom
+    val textPrimary = if (isDark) Color(0xFFFFFFFF) else InsightsTextPrimary
+    val textSecondary = if (isDark) Color(0xFFCFBFFA) else InsightsTextSecondary
+    val cardWhite = if (isDark) Color(0xFF1E1238) else InsightsCardWhite
+    val cardBorder = if (isDark) Color(0xFF382361) else InsightsCardBorder
+    val windowBg = if (isDark) Color(0xFF2B184F) else InsightsPurpleWindowBg
+    val purpleSoft = if (isDark) Color(0xFF2E1A52) else InsightsPurpleSoft
 
     var selectedPeriod by remember { mutableStateOf(InsightPeriod.WEEK) }
     var referenceDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val context = LocalContext.current
     val datePickerDialog = remember(context, referenceDate) {
         DatePickerDialog(
             context,
@@ -218,7 +231,7 @@ fun StudyInsightsScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(InsightsBgTop, InsightsBgBottom)
+                        colors = listOf(bgTop, bgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -250,14 +263,14 @@ fun StudyInsightsScreen(
                                     .clip(CircleShape)
                                     .clickable { onHomeClick() },
                                 shape = CircleShape,
-                                color = InsightsCardWhite,
-                                border = BorderStroke(1.dp, InsightsCardBorder)
+                                color = cardWhite,
+                                border = BorderStroke(1.dp, cardBorder)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.ChevronLeft,
                                         contentDescription = "Back to home",
-                                        tint = InsightsTextPrimary,
+                                        tint = textPrimary,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -269,13 +282,13 @@ fun StudyInsightsScreen(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.4.sp,
-                                    color = InsightsTextSecondary
+                                    color = textSecondary
                                 )
                                 Text(
                                     text = "Your study insights",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = InsightsTextPrimary
+                                    color = textPrimary
                                 )
                             }
                         }
@@ -284,7 +297,7 @@ fun StudyInsightsScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(InsightsPurpleSoft),
+                                .background(purpleSoft),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -303,7 +316,7 @@ fun StudyInsightsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(InsightsPurpleSoft)
+                            .background(purpleSoft)
                             .padding(4.dp)
                     ) {
                         InsightPeriod.entries.forEach { period ->
@@ -313,7 +326,7 @@ fun StudyInsightsScreen(
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
-                                        if (isSelected) InsightsCardWhite else Color.Transparent
+                                        if (isSelected) cardWhite else Color.Transparent
                                     )
                                     .clickable { selectedPeriod = period }
                                     .padding(vertical = 10.dp),
@@ -323,7 +336,7 @@ fun StudyInsightsScreen(
                                     text = period.label,
                                     fontSize = 14.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) InsightsTextPrimary else InsightsTextSecondary
+                                    color = if (isSelected) textPrimary else textSecondary
                                 )
                             }
                         }
@@ -342,7 +355,7 @@ fun StudyInsightsScreen(
                         Icon(
                             imageVector = Icons.Rounded.ChevronLeft,
                             contentDescription = "Previous range",
-                            tint = InsightsTextSecondary,
+                            tint = textSecondary,
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
@@ -373,14 +386,14 @@ fun StudyInsightsScreen(
                                 text = dateRangeLabel,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = InsightsTextPrimary
+                                color = textPrimary
                             )
                         }
 
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Next range",
-                            tint = InsightsTextSecondary,
+                            tint = textSecondary,
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
@@ -486,25 +499,37 @@ fun StudyInsightsScreen(
                             modifier = Modifier.weight(1f),
                             value = if (selectedPeriod == InsightPeriod.WEEK) "24" else "88",
                             label = "Completed",
-                            valueColor = InsightsPurplePrimary
+                            valueColor = InsightsPurplePrimary,
+                            cardWhite = cardWhite,
+                            cardBorder = cardBorder,
+                            textSecondary = textSecondary
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
                             value = if (selectedPeriod == InsightPeriod.WEEK) "21" else "78",
                             label = "On time",
-                            valueColor = InsightsGreenText
+                            valueColor = InsightsGreenText,
+                            cardWhite = cardWhite,
+                            cardBorder = cardBorder,
+                            textSecondary = textSecondary
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
                             value = if (selectedPeriod == InsightPeriod.WEEK) "3" else "10",
                             label = "Late",
-                            valueColor = InsightsAmberText
+                            valueColor = InsightsAmberText,
+                            cardWhite = cardWhite,
+                            cardBorder = cardBorder,
+                            textSecondary = textSecondary
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
                             value = if (selectedPeriod == InsightPeriod.WEEK) "6" else "17",
                             label = "Pending",
-                            valueColor = InsightsTextPrimary
+                            valueColor = textPrimary,
+                            cardWhite = cardWhite,
+                            cardBorder = cardBorder,
+                            textSecondary = textSecondary
                         )
                     }
                 }
@@ -514,8 +539,8 @@ fun StudyInsightsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        color = InsightsCardWhite,
-                        border = BorderStroke(1.dp, InsightsCardBorder)
+                        color = cardWhite,
+                        border = BorderStroke(1.dp, cardBorder)
                     ) {
                         Column(
                             modifier = Modifier
@@ -528,12 +553,12 @@ fun StudyInsightsScreen(
                                     text = "Study time",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = InsightsTextPrimary
+                                    color = textPrimary
                                 )
                                 Text(
                                     text = "From completed focus sessions",
                                     fontSize = 12.sp,
-                                    color = InsightsTextSecondary
+                                    color = textSecondary
                                 )
                             }
 
@@ -547,12 +572,12 @@ fun StudyInsightsScreen(
                                         text = if (selectedPeriod == InsightPeriod.WEEK) "18h 30m" else "77h 00m",
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = InsightsTextPrimary
+                                        color = textPrimary
                                     )
                                     Text(
                                         text = "Total focus time",
                                         fontSize = 12.sp,
-                                        color = InsightsTextSecondary
+                                        color = textSecondary
                                     )
                                 }
 
@@ -561,12 +586,12 @@ fun StudyInsightsScreen(
                                         text = if (selectedPeriod == InsightPeriod.WEEK) "2h 39m" else "2h 34m",
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = InsightsTextPrimary
+                                        color = textPrimary
                                     )
                                     Text(
                                         text = "Daily average",
                                         fontSize = 12.sp,
-                                        color = InsightsTextSecondary
+                                        color = textSecondary
                                     )
                                 }
                             }
@@ -581,6 +606,7 @@ fun StudyInsightsScreen(
                             StudyFocusBarChart(
                                 bars = dailyBars,
                                 selectedIndex = selectedBarIndex,
+                                textSecondary = textSecondary,
                                 onSelectBar = { selectedBarIndex = it }
                             )
                         }
@@ -592,8 +618,8 @@ fun StudyInsightsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        color = InsightsCardWhite,
-                        border = BorderStroke(1.dp, InsightsCardBorder)
+                        color = cardWhite,
+                        border = BorderStroke(1.dp, cardBorder)
                     ) {
                         Column(
                             modifier = Modifier
@@ -606,23 +632,27 @@ fun StudyInsightsScreen(
                                     text = "By subject",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = InsightsTextPrimary
+                                    color = textPrimary
                                 )
                                 Text(
                                     text = "Task completion & study time",
                                     fontSize = 12.sp,
-                                    color = InsightsTextSecondary
+                                    color = textSecondary
                                 )
                             }
 
                             subjects.forEachIndexed { idx, item ->
                                 if (idx > 0) {
                                     HorizontalDivider(
-                                        color = InsightsCardBorder.copy(alpha = 0.7f),
+                                        color = cardBorder.copy(alpha = 0.7f),
                                         thickness = 1.dp
                                     )
                                 }
-                                SubjectInsightRow(item = item)
+                                SubjectInsightRow(
+                                    item = item,
+                                    textPrimary = textPrimary,
+                                    textSecondary = textSecondary
+                                )
                             }
                         }
                     }
@@ -633,7 +663,7 @@ fun StudyInsightsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        color = InsightsPurpleWindowBg
+                        color = windowBg
                     ) {
                         Column(
                             modifier = Modifier
@@ -655,7 +685,7 @@ fun StudyInsightsScreen(
                                     text = "Your best study window",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InsightsTextPrimary
+                                    color = textPrimary
                                 )
                             }
 
@@ -663,13 +693,13 @@ fun StudyInsightsScreen(
                                 text = "18:00–21:00",
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = InsightsTextPrimary
+                                color = textPrimary
                             )
 
                             Text(
                                 text = "42% of your focus time happens in the evening.",
                                 fontSize = 12.sp,
-                                color = InsightsTextSecondary
+                                color = textSecondary
                             )
 
                             // 4 segments: Morning, Afternoon, Evening, Night
@@ -704,7 +734,7 @@ fun StudyInsightsScreen(
                                             text = label,
                                             fontSize = 11.sp,
                                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (active) InsightsPurplePrimary else InsightsTextSecondary
+                                            color = if (active) InsightsPurplePrimary else textSecondary
                                         )
                                     }
                                 }
@@ -722,13 +752,16 @@ private fun InsightStatCard(
     modifier: Modifier = Modifier,
     value: String,
     label: String,
-    valueColor: Color
+    valueColor: Color,
+    cardWhite: Color = Color(0xFF1E1238),
+    cardBorder: Color = Color(0xFF382361),
+    textSecondary: Color = Color(0xFFCFBFFA)
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = InsightsCardWhite,
-        border = BorderStroke(1.dp, InsightsCardBorder)
+        color = cardWhite,
+        border = BorderStroke(1.dp, cardBorder)
     ) {
         Column(
             modifier = Modifier
@@ -746,7 +779,7 @@ private fun InsightStatCard(
             Text(
                 text = label,
                 fontSize = 11.sp,
-                color = InsightsTextSecondary,
+                color = textSecondary,
                 maxLines = 1,
                 textAlign = TextAlign.Center
             )
@@ -758,6 +791,7 @@ private fun InsightStatCard(
 private fun StudyFocusBarChart(
     bars: List<DailyFocusBar>,
     selectedIndex: Int,
+    textSecondary: Color = InsightsTextSecondary,
     onSelectBar: (Int) -> Unit
 ) {
     val maxHours = bars.maxOfOrNull { it.hours }?.coerceAtLeast(4f) ?: 4.5f
@@ -777,9 +811,9 @@ private fun StudyFocusBarChart(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End
             ) {
-                Text(text = "${maxHours.toInt()}h", fontSize = 10.sp, color = InsightsTextSecondary)
-                Text(text = "${(maxHours / 2).toInt()}h", fontSize = 10.sp, color = InsightsTextSecondary)
-                Text(text = "0h", fontSize = 10.sp, color = InsightsTextSecondary)
+                Text(text = "${maxHours.toInt()}h", fontSize = 10.sp, color = textSecondary)
+                Text(text = "${(maxHours / 2).toInt()}h", fontSize = 10.sp, color = textSecondary)
+                Text(text = "0h", fontSize = 10.sp, color = textSecondary)
             }
 
             // Bars + dashed horizontal guidelines
@@ -807,7 +841,7 @@ private fun StudyFocusBarChart(
                             text = bar.valueLabel,
                             fontSize = 10.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) InsightsPurplePrimary else InsightsTextSecondary,
+                            color = if (isSelected) InsightsPurplePrimary else textSecondary,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
 
@@ -829,7 +863,7 @@ private fun StudyFocusBarChart(
                         Text(
                             text = bar.dayShort,
                             fontSize = 11.sp,
-                            color = InsightsTextSecondary,
+                            color = textSecondary,
                             modifier = Modifier.padding(top = 6.dp)
                         )
                     }
@@ -840,7 +874,11 @@ private fun StudyFocusBarChart(
 }
 
 @Composable
-private fun SubjectInsightRow(item: SubjectInsightItem) {
+private fun SubjectInsightRow(
+    item: SubjectInsightItem,
+    textPrimary: Color = InsightsTextPrimary,
+    textSecondary: Color = InsightsTextSecondary
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -852,12 +890,12 @@ private fun SubjectInsightRow(item: SubjectInsightItem) {
                     text = item.name,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = InsightsTextPrimary
+                    color = textPrimary
                 )
                 Text(
                     text = item.tasksSummary,
                     fontSize = 12.sp,
-                    color = InsightsTextSecondary
+                    color = textSecondary
                 )
             }
 

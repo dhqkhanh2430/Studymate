@@ -368,7 +368,7 @@ fun HomeBottomBar(
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PurplePrimary,
                 selectedTextColor = PurplePrimary,
-                indicatorColor = PurpleLightBg
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
             )
         )
         NavigationBarItem(
@@ -390,7 +390,7 @@ fun HomeBottomBar(
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PurplePrimary,
                 selectedTextColor = PurplePrimary,
-                indicatorColor = PurpleLightBg
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
             )
         )
         NavigationBarItem(
@@ -412,7 +412,7 @@ fun HomeBottomBar(
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PurplePrimary,
                 selectedTextColor = PurplePrimary,
-                indicatorColor = PurpleLightBg
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
             )
         )
     }

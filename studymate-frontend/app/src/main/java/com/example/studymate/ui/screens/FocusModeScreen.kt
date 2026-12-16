@@ -17,6 +17,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.example.studymate.data.ThemeStore
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -657,6 +659,15 @@ fun FocusSessionScreen(
         else manager.getSummaryForSubject(activeSubjectId, activeSubjectName)
     }
 
+    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
+    val focusBgTop = if (isDark) Color(0xFF110722) else FocusBgGradientTop
+    val focusBgBottom = if (isDark) Color(0xFF1C0A38) else FocusBgGradientBottom
+    val focusTextPrimary = if (isDark) Color(0xFFFFFFFF) else FocusTextPrimary
+    val focusTextSecondary = if (isDark) Color(0xFFCFBFFA) else FocusTextSecondary
+    val focusCardWhite = if (isDark) Color(0xFF1E1238) else FocusCardWhite
+    val focusSubtleBorder = if (isDark) Color(0xFF382361) else FocusSubtleBorder
+    val focusSoftBg = if (isDark) Color(0xFF2E1A52) else FocusPurpleSoftBg
+
     Scaffold(
         containerColor = Color.Transparent
     ) { innerPadding ->
@@ -665,7 +676,7 @@ fun FocusSessionScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(FocusBgGradientTop, FocusBgGradientBottom)
+                        colors = listOf(focusBgTop, focusBgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -685,11 +696,16 @@ fun FocusSessionScreen(
                     FocusCircleIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
+                        cardWhite = focusCardWhite,
+                        subtleBorder = focusSubtleBorder,
+                        iconTint = focusTextPrimary,
                         onClick = onBackClick
                     )
                     FocusCircleIconButton(
                         icon = Icons.Rounded.Schedule,
                         contentDescription = "Focus history",
+                        cardWhite = focusCardWhite,
+                        subtleBorder = focusSubtleBorder,
                         iconTint = FocusPurplePrimary,
                         onClick = {
                             showHistoryDialog = true
@@ -711,7 +727,7 @@ fun FocusSessionScreen(
                         fontSize = 30.sp,
                         lineHeight = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = FocusTextPrimary
+                        color = focusTextPrimary
                     )
                     Text(
                         text = if (!manager.isSessionStarted) {
@@ -723,7 +739,7 @@ fun FocusSessionScreen(
                         },
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        color = FocusTextSecondary
+                        color = focusTextSecondary
                     )
                 }
 
@@ -765,8 +781,8 @@ fun FocusSessionScreen(
                             spotColor = FocusPurplePrimary.copy(alpha = 0.12f)
                         ),
                     shape = RoundedCornerShape(28.dp),
-                    color = FocusCardWhite,
-                    border = BorderStroke(1.dp, FocusSubtleBorder)
+                    color = focusCardWhite,
+                    border = BorderStroke(1.dp, focusSubtleBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -790,6 +806,7 @@ fun FocusSessionScreen(
                                     manager.isRunning -> "STAY FOCUSED"
                                     else -> "PAUSED"
                                 },
+                                textPrimary = focusTextPrimary,
                                 size = 216.dp,
                                 strokeWidth = 14.dp
                             )
@@ -807,7 +824,7 @@ fun FocusSessionScreen(
                                             .weight(1f)
                                             .height(44.dp)
                                             .clip(RoundedCornerShape(14.dp))
-                                            .background(if (isSelected) FocusPurplePrimary else FocusPurpleSoftBg)
+                                            .background(if (isSelected) FocusPurplePrimary else focusSoftBg)
                                             .clickable { manager.selectMinutes(minutes) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -815,7 +832,7 @@ fun FocusSessionScreen(
                                             text = "$minutes min",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (isSelected) Color.White else FocusTextSecondary
+                                            color = if (isSelected) Color.White else focusTextSecondary
                                         )
                                     }
                                 }
@@ -825,7 +842,7 @@ fun FocusSessionScreen(
                                         .weight(1f)
                                         .height(44.dp)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (isCustomPreset) FocusPurplePrimary else FocusPurpleSoftBg)
+                                        .background(if (isCustomPreset) FocusPurplePrimary else focusSoftBg)
                                         .border(
                                             width = 1.dp,
                                             color = if (isCustomPreset) FocusPurplePrimary else FocusPurpleBorderLight,
@@ -869,13 +886,13 @@ fun FocusSessionScreen(
                             text = "Focus on",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = FocusTextPrimary
+                            color = focusTextPrimary
                         )
 
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(FocusPurpleSoftBg)
+                                .background(focusSoftBg)
                                 .padding(3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -884,7 +901,7 @@ fun FocusSessionScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) FocusCardWhite else Color.Transparent)
+                                        .background(if (selected) focusCardWhite else Color.Transparent)
                                         .clickable {
                                             manager.targetType = type
                                             dropdownExpanded = false
@@ -896,7 +913,7 @@ fun FocusSessionScreen(
                                         text = type.label,
                                         fontSize = 13.sp,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (selected) FocusPurplePrimary else FocusTextSecondary
+                                        color = if (selected) FocusPurplePrimary else focusTextSecondary
                                     )
                                 }
                             }
@@ -910,8 +927,8 @@ fun FocusSessionScreen(
                                 .clip(RoundedCornerShape(18.dp))
                                 .clickable { dropdownExpanded = true },
                             shape = RoundedCornerShape(18.dp),
-                            color = FocusCardWhite,
-                            border = BorderStroke(1.dp, FocusSubtleBorder)
+                            color = focusCardWhite,
+                            border = BorderStroke(1.dp, focusSubtleBorder)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -947,7 +964,7 @@ fun FocusSessionScreen(
                                         text = currentSelection,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = FocusTextPrimary,
+                                        color = focusTextPrimary,
                                         maxLines = 1
                                     )
                                 }
@@ -1800,7 +1817,9 @@ private fun FocusCircleIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    iconTint: Color = FocusTextPrimary
+    cardWhite: Color = Color(0xFF1E1238),
+    subtleBorder: Color = Color(0xFF382361),
+    iconTint: Color = Color(0xFFFFFFFF)
 ) {
     Surface(
         modifier = Modifier
@@ -1808,8 +1827,8 @@ private fun FocusCircleIconButton(
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = FocusCardWhite.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, FocusSubtleBorder)
+        color = cardWhite.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, subtleBorder)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -1827,9 +1846,12 @@ private fun FocusCircularTimerRing(
     progress: Float,
     formattedTime: String,
     statusText: String,
+    textPrimary: Color = Color(0xFFFFFFFF),
     size: Dp,
     strokeWidth: Dp
 ) {
+    val trackColor = Color(0xFF2E1A52)
+
     Box(
         modifier = Modifier.size(size),
         contentAlignment = Alignment.Center
@@ -1844,7 +1866,7 @@ private fun FocusCircularTimerRing(
             val topLeft = Offset(inset, inset)
 
             drawArc(
-                color = FocusPurpleSoftBg,
+                color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -1875,7 +1897,7 @@ private fun FocusCircularTimerRing(
                 fontSize = 44.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
-                color = FocusTextPrimary
+                color = textPrimary
             )
             Text(
                 text = statusText,

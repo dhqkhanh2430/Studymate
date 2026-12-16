@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,11 +53,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.ThemeStore
 
 private val ReminderPurplePrimary = Color(0xFF8A00FF)
 private val ReminderPurpleDark = Color(0xFF6600CC)
@@ -103,6 +106,15 @@ fun ReminderSettingsScreen(
     }
     var savedBannerText by remember { mutableStateOf<String?>(null) }
 
+    val context = LocalContext.current
+    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
+    val reminderBgTop = if (isDark) Color(0xFF110722) else ReminderBgTop
+    val reminderBgBottom = if (isDark) Color(0xFF1C0A38) else ReminderBgBottom
+    val reminderTextPrimary = if (isDark) Color(0xFFFFFFFF) else ReminderTextPrimary
+    val reminderTextSecondary = if (isDark) Color(0xFFCFBFFA) else ReminderTextSecondary
+    val reminderCardWhite = if (isDark) Color(0xFF1E1238) else ReminderCardWhite
+    val reminderCardBorder = if (isDark) Color(0xFF382361) else ReminderCardBorder
+
     Scaffold(
         containerColor = Color.Transparent
     ) { innerPadding ->
@@ -111,7 +123,7 @@ fun ReminderSettingsScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(ReminderBgTop, ReminderBgBottom)
+                        colors = listOf(reminderBgTop, reminderBgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -135,12 +147,12 @@ fun ReminderSettingsScreen(
                         onClick = onBackClick,
                         modifier = Modifier
                             .size(44.dp)
-                            .background(ReminderCardWhite, CircleShape)
+                            .background(reminderCardWhite, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = ReminderTextPrimary,
+                            tint = reminderTextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -149,7 +161,7 @@ fun ReminderSettingsScreen(
                         onClick = onBellClick,
                         modifier = Modifier
                             .size(44.dp)
-                            .background(ReminderCardWhite, CircleShape)
+                            .background(reminderCardWhite, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.NotificationsNone,
@@ -194,13 +206,13 @@ fun ReminderSettingsScreen(
                         fontSize = 30.sp,
                         lineHeight = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = ReminderTextPrimary
+                        color = reminderTextPrimary
                     )
                     Text(
                         text = "Choose when you want a nudge before upcoming classes, tasks, and study plans.",
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        color = ReminderTextSecondary
+                        color = reminderTextSecondary
                     )
                 }
 
@@ -208,8 +220,8 @@ fun ReminderSettingsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    color = ReminderCardWhite,
-                    border = BorderStroke(1.dp, ReminderCardBorder)
+                    color = reminderCardWhite,
+                    border = BorderStroke(1.dp, reminderCardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -238,7 +250,7 @@ fun ReminderSettingsScreen(
                                 text = "Enable reminders",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = ReminderTextPrimary
+                                color = reminderTextPrimary
                             )
                             Text(
                                 text = if (remindersEnabled) {
@@ -247,7 +259,7 @@ fun ReminderSettingsScreen(
                                     "Reminders are turned off"
                                 },
                                 fontSize = 13.sp,
-                                color = ReminderTextSecondary
+                                color = reminderTextSecondary
                             )
                         }
 
@@ -280,12 +292,12 @@ fun ReminderSettingsScreen(
                             text = "Reminder timing",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ReminderTextPrimary
+                            color = reminderTextPrimary
                         )
                         Text(
                             text = "Add more than one if you need extra notice",
                             fontSize = 13.sp,
-                            color = ReminderTextSecondary
+                            color = reminderTextSecondary
                         )
                     }
 
@@ -423,6 +435,10 @@ private fun ReminderTimingRowCard(
     selectedTiming: String,
     enabled: Boolean,
     canDelete: Boolean,
+    cardWhite: Color = ReminderCardWhite,
+    cardBorder: Color = ReminderCardBorder,
+    textPrimary: Color = ReminderTextPrimary,
+    textSecondary: Color = ReminderTextSecondary,
     onSelectTiming: (String) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -431,8 +447,8 @@ private fun ReminderTimingRowCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = if (enabled) ReminderCardWhite else ReminderCardWhite.copy(alpha = 0.6f),
-        border = BorderStroke(1.dp, ReminderCardBorder)
+        color = if (enabled) cardWhite else cardWhite.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, cardBorder)
     ) {
         Row(
             modifier = Modifier
@@ -470,12 +486,12 @@ private fun ReminderTimingRowCard(
                         text = selectedTiming,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (enabled) ReminderTextPrimary else ReminderTextSecondary
+                        color = if (enabled) textPrimary else textSecondary
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Choose timing",
-                        tint = if (enabled) ReminderPurplePrimary else ReminderTextSecondary,
+                        tint = if (enabled) ReminderPurplePrimary else textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -483,7 +499,7 @@ private fun ReminderTimingRowCard(
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
-                    modifier = Modifier.background(ReminderCardWhite)
+                    modifier = Modifier.background(cardWhite)
                 ) {
                     ReminderTimingOptions.forEach { option ->
                         DropdownMenuItem(
@@ -491,7 +507,7 @@ private fun ReminderTimingRowCard(
                                 Text(
                                     text = option,
                                     fontWeight = if (option == selectedTiming) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (option == selectedTiming) ReminderPurplePrimary else ReminderTextPrimary
+                                    color = if (option == selectedTiming) ReminderPurplePrimary else textPrimary
                                 )
                             },
                             onClick = {
@@ -506,7 +522,7 @@ private fun ReminderTimingRowCard(
             Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = "Remove reminder",
-                tint = if (enabled && canDelete) ReminderTextSecondary else ReminderTextSecondary.copy(alpha = 0.35f),
+                tint = if (enabled && canDelete) textSecondary else textSecondary.copy(alpha = 0.35f),
                 modifier = Modifier
                     .size(20.dp)
                     .clip(CircleShape)

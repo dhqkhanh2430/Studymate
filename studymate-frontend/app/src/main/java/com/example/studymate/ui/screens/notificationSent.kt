@@ -10,8 +10,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +73,8 @@ fun StudyMateNotificationBanner(
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        color = NotiCardBg,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         tonalElevation = 2.dp
     ) {
         Row(
@@ -113,12 +116,12 @@ fun StudyMateNotificationBanner(
                         text = "StudyMate",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = NotiTitleColor
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = timeLabel,
                         fontSize = 12.sp,
-                        color = NotiSubColor
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -126,7 +129,7 @@ fun StudyMateNotificationBanner(
                     text = title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = NotiTitleColor,
+                    color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -134,7 +137,7 @@ fun StudyMateNotificationBanner(
                 Text(
                     text = subtitle,
                     fontSize = 13.sp,
-                    color = NotiSubColor,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
