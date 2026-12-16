@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,6 +101,14 @@ fun SignInScreen(
     }
     val shownError = errorMessage ?: formattedServerError
 
+    val isDark = isSystemInDarkTheme()
+    val signInBgTop = if (isDark) Color(0xFF121018) else SignInBgTop
+    val signInBgBottom = if (isDark) Color(0xFF1E1A26) else SignInBgBottom
+    val signInTextPrimary = MaterialTheme.colorScheme.onBackground
+    val signInTextSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val signInFieldBg = MaterialTheme.colorScheme.surface
+    val signInFieldBorder = MaterialTheme.colorScheme.outline
+
     Scaffold(
         containerColor = Color.Transparent
     ) { innerPadding ->
@@ -108,7 +117,7 @@ fun SignInScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(SignInBgTop, SignInBgBottom)
+                        colors = listOf(signInBgTop, signInBgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -192,13 +201,13 @@ fun SignInScreen(
                         fontSize = 32.sp,
                         lineHeight = 38.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = SignInTextPrimary
+                        color = signInTextPrimary
                     )
                     Text(
                         text = "Sign in to continue building better study habits.",
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        color = SignInTextSecondary
+                        color = signInTextSecondary
                     )
                 }
 
@@ -208,7 +217,7 @@ fun SignInScreen(
                         text = "Email address",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SignInTextPrimary
+                        color = signInTextPrimary
                     )
 
                     OutlinedTextField(
@@ -240,12 +249,12 @@ fun SignInScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignInFieldBg,
-                            unfocusedContainerColor = SignInFieldBg,
+                            focusedContainerColor = signInFieldBg,
+                            unfocusedContainerColor = signInFieldBg,
                             focusedBorderColor = SignInPurplePrimary,
-                            unfocusedBorderColor = SignInFieldBorder,
-                            focusedTextColor = SignInTextPrimary,
-                            unfocusedTextColor = SignInTextPrimary,
+                            unfocusedBorderColor = signInFieldBorder,
+                            focusedTextColor = signInTextPrimary,
+                            unfocusedTextColor = signInTextPrimary,
                             cursorColor = SignInPurplePrimary
                         )
                     )
@@ -262,7 +271,7 @@ fun SignInScreen(
                             text = "Password",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SignInTextPrimary
+                            color = signInTextPrimary
                         )
                         Text(
                             text = "Forgot password?",
@@ -321,12 +330,12 @@ fun SignInScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignInFieldBg,
-                            unfocusedContainerColor = SignInFieldBg,
+                            focusedContainerColor = signInFieldBg,
+                            unfocusedContainerColor = signInFieldBg,
                             focusedBorderColor = SignInPurplePrimary,
-                            unfocusedBorderColor = SignInFieldBorder,
-                            focusedTextColor = SignInTextPrimary,
-                            unfocusedTextColor = SignInTextPrimary,
+                            unfocusedBorderColor = signInFieldBorder,
+                            focusedTextColor = signInTextPrimary,
+                            unfocusedTextColor = signInTextPrimary,
                             cursorColor = SignInPurplePrimary
                         )
                     )
@@ -351,7 +360,7 @@ fun SignInScreen(
                     Text(
                         text = "Keep me signed in",
                         fontSize = 14.sp,
-                        color = SignInTextSecondary
+                        color = signInTextSecondary
                     )
                 }
 
@@ -408,7 +417,7 @@ fun SignInScreen(
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.2.dp, SignInPurpleBorder),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = SignInFieldBg,
+                        containerColor = signInFieldBg,
                         contentColor = SignInPurplePrimary
                     )
                 ) {

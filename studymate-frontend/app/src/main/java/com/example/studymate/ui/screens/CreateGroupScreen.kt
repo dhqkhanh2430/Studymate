@@ -31,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -401,12 +402,12 @@ fun SubjectSelectorSection(
                 text = "Subject",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF141118)
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = if (subjects.isEmpty()) "Optional" else "${subjects.size} available",
                 fontSize = 12.sp,
-                color = Color(0xFF7A7485)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -418,8 +419,8 @@ fun SubjectSelectorSection(
                     .fillMaxWidth()
                     .height(56.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .clickable(enabled = subjects.isNotEmpty()) { expanded = true }
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -445,7 +446,7 @@ fun SubjectSelectorSection(
                     Text(
                         text = displayLabel,
                         fontSize = 15.sp,
-                        color = if (selectedSubject != null) Color(0xFF141118) else Color(0xFFA59EAF),
+                        color = if (selectedSubject != null) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (selectedSubject != null) FontWeight.Medium else FontWeight.Normal
                     )
                 }
@@ -453,7 +454,7 @@ fun SubjectSelectorSection(
                 Icon(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = Color(0xFF7A7485)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -465,7 +466,7 @@ fun SubjectSelectorSection(
                     text = {
                         Text(
                             text = "No specific subject (General)",
-                            color = Color(0xFF7A7485),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (selectedSubject == null) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -511,15 +512,15 @@ fun TopAppBarRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White)
-                .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 .clickable { onBackClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_back_arrow),
                 contentDescription = stringResource(id = R.string.back_content_desc),
-                tint = Color(0xFF141118),
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -589,7 +590,7 @@ fun HeaderSection(
             text = stringResource(id = R.string.create_your_crew),
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF141118)
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -597,7 +598,7 @@ fun HeaderSection(
         Text(
             text = stringResource(id = R.string.create_crew_subtitle),
             fontSize = 14.sp,
-            color = Color(0xFF7A7485),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 20.sp
         )
     }
@@ -614,7 +615,7 @@ fun GroupNameInputSection(
             text = stringResource(id = R.string.group_name_label),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF141118)
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -624,8 +625,8 @@ fun GroupNameInputSection(
                 .fillMaxWidth()
                 .height(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -646,7 +647,7 @@ fun GroupNameInputSection(
                     Text(
                         text = stringResource(id = R.string.group_name_placeholder),
                         fontSize = 15.sp,
-                        color = Color(0xFFA59EAF)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -656,7 +657,7 @@ fun GroupNameInputSection(
                     singleLine = true,
                     textStyle = TextStyle(
                         fontSize = 15.sp,
-                        color = Color(0xFF141118),
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Medium
                     ),
                     modifier = Modifier.fillMaxWidth()
@@ -683,7 +684,7 @@ fun AddUsersHeaderSection(
                 text = stringResource(id = R.string.add_users_label),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF141118)
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Text(
@@ -701,8 +702,8 @@ fun AddUsersHeaderSection(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -723,7 +724,7 @@ fun AddUsersHeaderSection(
                     Text(
                         text = stringResource(id = R.string.search_classmates_placeholder),
                         fontSize = 15.sp,
-                        color = Color(0xFFA59EAF)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -733,7 +734,7 @@ fun AddUsersHeaderSection(
                     singleLine = true,
                     textStyle = TextStyle(
                         fontSize = 15.sp,
-                        color = Color(0xFF141118)
+                        color = MaterialTheme.colorScheme.onBackground
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -778,7 +779,7 @@ fun ClassmateRowItem(
                 text = classmate.name,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF141118)
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -786,7 +787,7 @@ fun ClassmateRowItem(
             Text(
                 text = classmate.subject,
                 fontSize = 13.sp,
-                color = Color(0xFF7A7485)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 

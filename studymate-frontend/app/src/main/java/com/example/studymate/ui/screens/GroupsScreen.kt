@@ -34,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -122,7 +123,7 @@ fun GroupsScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -136,19 +137,19 @@ fun GroupsScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                         .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = TextDark)
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
                 }
 
                 Text(
                     text = "My Study Groups",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Box(
@@ -296,13 +297,13 @@ fun GroupsScreen(
                                 text = "You haven't joined any groups yet",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextDark
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Tap \"Create group\" above to start a new study group or join with an invite code.",
                                 fontSize = 13.sp,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -332,8 +333,8 @@ private fun GroupSummaryCard(
             .clip(RoundedCornerShape(20.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFF0EDF5))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -349,7 +350,7 @@ private fun GroupSummaryCard(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(PurpleLightBg),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Outlined.Groups, contentDescription = null, tint = PurplePrimary)
@@ -360,7 +361,7 @@ private fun GroupSummaryCard(
                             text = group.name,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextDark
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         if (!group.subjectName.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
@@ -470,7 +471,7 @@ fun GroupDetailScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -484,19 +485,19 @@ fun GroupDetailScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                         .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = TextDark)
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
                 }
 
                 Text(
                     text = group.name,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Button(
@@ -522,8 +523,8 @@ fun GroupDetailScreen(
             item {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFF0EDF5)),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -556,7 +557,7 @@ fun GroupDetailScreen(
                         Text(
                             text = "${group.memberCount} members · Your role: ${group.role}",
                             fontSize = 12.sp,
-                            color = TextGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -573,12 +574,12 @@ fun GroupDetailScreen(
                         text = "Members (${group.members.size})",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "Tap member to filter tasks",
                         fontSize = 11.sp,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -607,7 +608,7 @@ fun GroupDetailScreen(
                         text = "$selectedMemberName (${filteredTasks.size})",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChipPill(
@@ -650,8 +651,8 @@ fun GroupDetailScreen(
                 item {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFF0EDF5)),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -662,13 +663,13 @@ fun GroupDetailScreen(
                                 text = "No tasks found for this filter",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = TextDark
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Tap \"+ Task\" at the top right to assign a task to group members.",
                                 fontSize = 12.sp,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -765,12 +766,12 @@ private fun MemberDetailRow(
                         text = if (isCurrentUser) "$displayName (You)" else displayName,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = if (member.username.isNotBlank()) "@${member.username}" else member.email,
                         fontSize = 12.sp,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -778,14 +779,14 @@ private fun MemberDetailRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (member.role == "LEADER") Color(0xFFFEF3C7) else Color(0xFFF1F5F9))
+                    .background(if (member.role == "LEADER") Color(0xFFFEF3C7) else MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = member.role,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (member.role == "LEADER") Color(0xFFB45309) else Color(0xFF475569)
+                    color = if (member.role == "LEADER") Color(0xFFB45309) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -803,8 +804,8 @@ private fun GroupTaskItemCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable { onToggleComplete() },
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFF0EDF5))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -822,7 +823,7 @@ private fun GroupTaskItemCard(
                     text = task.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (task.isCompleted) TextGray else TextDark,
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -834,7 +835,7 @@ private fun GroupTaskItemCard(
                 Text(
                     text = "Due: ${task.dueDate} · Priority: ${task.priority.uppercase()}",
                     fontSize = 11.sp,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Assigned to: $assigneeNames",

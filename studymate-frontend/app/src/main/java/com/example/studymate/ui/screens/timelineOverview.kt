@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,12 +31,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,13 +63,6 @@ private val TimelinePurplePrimary = Color(0xFF7D00F5)
 private val TimelinePurpleDark = Color(0xFF5D00C4)
 private val TimelinePurpleSoft = Color(0xFFF3E8FF)
 private val TimelinePurpleBorder = Color(0xFFD8B8FF)
-private val TimelineBgTop = Color(0xFFFCF9FF)
-private val TimelineBgBottom = Color(0xFFF7F1FF)
-private val TimelineTextPrimary = Color(0xFF14121A)
-private val TimelineTextSecondary = Color(0xFF6E6A7C)
-private val TimelineCardWhite = Color(0xFFFFFFFF)
-private val TimelineCardBorder = Color(0xFFEDE7F5)
-private val TimelineLineGray = Color(0xFFE4DFEE)
 private val TimelineMintBg = Color(0xFFE9F8EE)
 private val TimelineMintTint = Color(0xFF2E9E5B)
 private val TimelinePeachBg = Color(0xFFFFF1E5)
@@ -300,6 +289,14 @@ fun TimelineScreen(
         selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy"))
     }
 
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardWhite = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val lineGray = MaterialTheme.colorScheme.surfaceVariant
+    val bgTop = MaterialTheme.colorScheme.background
+    val bgBottom = MaterialTheme.colorScheme.surface
+
     Scaffold(
         containerColor = Color.Transparent,
         floatingActionButton = {
@@ -331,7 +328,7 @@ fun TimelineScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(TimelineBgTop, TimelineBgBottom)
+                        colors = listOf(bgTop, bgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -361,13 +358,13 @@ fun TimelineScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.4.sp,
-                                color = TimelineTextSecondary
+                                color = textSecondary
                             )
                             Text(
                                 text = "Timeline",
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = TimelineTextPrimary
+                                color = textPrimary
                             )
                         }
 
@@ -381,14 +378,14 @@ fun TimelineScreen(
                                     .clip(CircleShape)
                                     .clickable(onClick = onSearchClick),
                                 shape = CircleShape,
-                                color = TimelineCardWhite,
-                                border = BorderStroke(1.dp, TimelineCardBorder)
+                                color = cardWhite,
+                                border = BorderStroke(1.dp, cardBorder)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
                                         contentDescription = "Search timeline",
-                                        tint = TimelineTextPrimary,
+                                        tint = textPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -431,7 +428,7 @@ fun TimelineScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.ChevronLeft,
                                     contentDescription = "Previous week",
-                                    tint = TimelineTextSecondary,
+                                    tint = textSecondary,
                                     modifier = Modifier
                                         .size(28.dp)
                                         .clip(CircleShape)
@@ -442,7 +439,7 @@ fun TimelineScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.ChevronRight,
                                     contentDescription = "Next week",
-                                    tint = TimelineTextSecondary,
+                                    tint = textSecondary,
                                     modifier = Modifier
                                         .size(28.dp)
                                         .clip(CircleShape)
@@ -470,7 +467,7 @@ fun TimelineScreen(
                                     text = monthLabel,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TimelineTextPrimary
+                                    color = textPrimary
                                 )
                                 if (selectedDate == LocalDate.now()) {
                                     Surface(
@@ -508,8 +505,8 @@ fun TimelineScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
-                            color = TimelineCardWhite,
-                            border = BorderStroke(1.dp, TimelineCardBorder)
+                            color = cardWhite,
+                            border = BorderStroke(1.dp, cardBorder)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -547,13 +544,13 @@ fun TimelineScreen(
                                             text = day.dayShort,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = if (isSelected) Color.White.copy(alpha = 0.9f) else TimelineTextSecondary
+                                            color = if (isSelected) Color.White.copy(alpha = 0.9f) else textSecondary
                                         )
                                         Text(
                                             text = day.dayNumber.toString(),
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isSelected) Color.White else TimelineTextPrimary
+                                            color = if (isSelected) Color.White else textPrimary
                                         )
                                         Box(
                                             modifier = Modifier
@@ -587,19 +584,20 @@ fun TimelineScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp,
-                                color = TimelineTextSecondary
+                                color = textSecondary
                             )
                             Text(
                                 text = fullDateTitle,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = TimelineTextPrimary
+                                color = textPrimary
                             )
                         }
 
                         TimelineProgressRing(
                             progress = progressFraction,
-                            label = "$completedCount/$totalCount"
+                            label = "$completedCount/$totalCount",
+                            textPrimary = textPrimary
                         )
                     }
                 }
@@ -612,8 +610,8 @@ fun TimelineScreen(
                                 .fillMaxWidth()
                                 .padding(vertical = 12.dp),
                             shape = RoundedCornerShape(20.dp),
-                            color = TimelineCardWhite,
-                            border = BorderStroke(1.dp, TimelineCardBorder)
+                            color = cardWhite,
+                            border = BorderStroke(1.dp, cardBorder)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -632,12 +630,12 @@ fun TimelineScreen(
                                     text = "No tasks for this day",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TimelineTextPrimary
+                                    color = textPrimary
                                 )
                                 Text(
                                     text = "Enjoy your day or tap + to schedule a task",
                                     fontSize = 13.sp,
-                                    color = TimelineTextSecondary,
+                                    color = textSecondary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -648,6 +646,11 @@ fun TimelineScreen(
                         TimelineRowWithAxis(
                             slot = slot,
                             isLast = index == slots.lastIndex,
+                            textPrimary = textPrimary,
+                            textSecondary = textSecondary,
+                            cardWhite = cardWhite,
+                            cardBorder = cardBorder,
+                            lineGray = lineGray,
                             onToggleComplete = {
                                 if (authToken.isNotBlank() && slot.taskId.isNotBlank()) {
                                     scope.launch {
@@ -668,7 +671,8 @@ fun TimelineScreen(
 @Composable
 private fun TimelineProgressRing(
     progress: Float,
-    label: String
+    label: String,
+    textPrimary: Color
 ) {
     Box(
         modifier = Modifier.size(48.dp),
@@ -705,7 +709,7 @@ private fun TimelineProgressRing(
             text = label,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = TimelineTextPrimary
+            color = textPrimary
         )
     }
 }
@@ -714,6 +718,11 @@ private fun TimelineProgressRing(
 private fun TimelineRowWithAxis(
     slot: TimelineSlotItem,
     isLast: Boolean,
+    textPrimary: Color,
+    textSecondary: Color,
+    cardWhite: Color,
+    cardBorder: Color,
+    lineGray: Color,
     onToggleComplete: () -> Unit
 ) {
     Row(
@@ -733,13 +742,13 @@ private fun TimelineRowWithAxis(
                 text = slot.time,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = TimelineTextPrimary,
+                color = textPrimary,
                 maxLines = 1
             )
             Text(
                 text = slot.durationLabel,
                 fontSize = 11.sp,
-                color = TimelineTextSecondary,
+                color = textSecondary,
                 maxLines = 1
             )
         }
@@ -762,7 +771,7 @@ private fun TimelineRowWithAxis(
                         if (slot.isHighlighted || slot.isCompleted) {
                             slot.customColor ?: TimelinePurplePrimary
                         } else {
-                            TimelineTextSecondary.copy(alpha = 0.55f)
+                            textSecondary.copy(alpha = 0.55f)
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -782,7 +791,7 @@ private fun TimelineRowWithAxis(
                         .width(1.5.dp)
                         .weight(1f)
                         .padding(top = 4.dp)
-                        .background(TimelineLineGray)
+                        .background(lineGray)
                 )
             }
         }
@@ -804,10 +813,10 @@ private fun TimelineRowWithAxis(
                 .clip(RoundedCornerShape(20.dp))
                 .clickable(onClick = onToggleComplete),
             shape = RoundedCornerShape(20.dp),
-            color = TimelineCardWhite,
+            color = cardWhite,
             border = BorderStroke(
                 width = if (slot.isHighlighted) 1.5.dp else 1.dp,
-                color = if (slot.isHighlighted) TimelinePurpleBorder else TimelineCardBorder
+                color = if (slot.isHighlighted) TimelinePurpleBorder else cardBorder
             )
         ) {
             Row(
@@ -840,14 +849,14 @@ private fun TimelineRowWithAxis(
                         text = slot.title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TimelineTextPrimary,
+                        color = textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = slot.subtitle,
                         fontSize = 12.sp,
-                        color = TimelineTextSecondary,
+                        color = textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -864,7 +873,7 @@ private fun TimelineRowWithAxis(
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "More options",
-                        tint = TimelineTextSecondary.copy(alpha = 0.65f),
+                        tint = textSecondary.copy(alpha = 0.65f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -921,82 +930,6 @@ private val defaultTimelineSlots = listOf(
         isCompleted = false
     )
 )
-
-@Composable
-private fun TimelineBottomBar(
-    selectedTabIndex: Int,
-    onHomeClick: () -> Unit,
-    onTimelineClick: () -> Unit,
-    onCommunityClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = TimelineCardWhite,
-        border = BorderStroke(1.dp, TimelineCardBorder)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TimelineNavItem(
-                label = "Home",
-                selected = selectedTabIndex == 0,
-                selectedIcon = Icons.Rounded.Home,
-                unselectedIcon = Icons.Outlined.Home,
-                onClick = onHomeClick
-            )
-            TimelineNavItem(
-                label = "Timeline",
-                selected = selectedTabIndex == 1,
-                selectedIcon = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                unselectedIcon = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                onClick = onTimelineClick
-            )
-            TimelineNavItem(
-                label = "Community",
-                selected = selectedTabIndex == 2,
-                selectedIcon = Icons.Rounded.Groups,
-                unselectedIcon = Icons.Outlined.Groups,
-                onClick = onCommunityClick
-            )
-        }
-    }
-}
-
-@Composable
-private fun TimelineNavItem(
-    label: String,
-    selected: Boolean,
-    selectedIcon: ImageVector,
-    unselectedIcon: ImageVector,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) TimelinePurpleSoft else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(
-            imageVector = if (selected) selectedIcon else unselectedIcon,
-            contentDescription = label,
-            tint = if (selected) TimelinePurplePrimary else TimelineTextSecondary,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) TimelinePurplePrimary else TimelineTextSecondary
-        )
-    }
-}
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable

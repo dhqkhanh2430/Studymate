@@ -3,6 +3,7 @@ package com.example.studymate.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,6 +97,14 @@ fun SignUpScreen(
     // Ưu tiên lỗi validate trên form, nếu không có thì hiện lỗi từ server
     val shownError = errorMessage ?: serverError
 
+    val isDark = isSystemInDarkTheme()
+    val signUpBgTop = if (isDark) Color(0xFF121018) else SignUpBgTop
+    val signUpBgBottom = if (isDark) Color(0xFF1E1A26) else SignUpBgBottom
+    val signUpTextPrimary = MaterialTheme.colorScheme.onBackground
+    val signUpTextSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val signUpFieldBg = MaterialTheme.colorScheme.surface
+    val signUpFieldBorder = MaterialTheme.colorScheme.outline
+
     Scaffold(
         containerColor = Color.Transparent
     ) { innerPadding ->
@@ -104,7 +113,7 @@ fun SignUpScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(SignUpBgTop, SignUpBgBottom)
+                        colors = listOf(signUpBgTop, signUpBgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -187,13 +196,13 @@ fun SignUpScreen(
                         fontSize = 30.sp,
                         lineHeight = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = SignUpTextPrimary
+                        color = signUpTextPrimary
                     )
                     Text(
                         text = "Join StudyMate and make every study session count.",
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        color = SignUpTextSecondary
+                        color = signUpTextSecondary
                     )
                 }
 
@@ -203,7 +212,7 @@ fun SignUpScreen(
                         text = "Email address",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SignUpTextPrimary
+                        color = signUpTextPrimary
                     )
                     OutlinedTextField(
                         value = email,
@@ -234,12 +243,12 @@ fun SignUpScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignUpFieldBg,
-                            unfocusedContainerColor = SignUpFieldBg,
+                            focusedContainerColor = signUpFieldBg,
+                            unfocusedContainerColor = signUpFieldBg,
                             focusedBorderColor = SignUpPurplePrimary,
-                            unfocusedBorderColor = SignUpFieldBorder,
-                            focusedTextColor = SignUpTextPrimary,
-                            unfocusedTextColor = SignUpTextPrimary,
+                            unfocusedBorderColor = signUpFieldBorder,
+                            focusedTextColor = signUpTextPrimary,
+                            unfocusedTextColor = signUpTextPrimary,
                             cursorColor = SignUpPurplePrimary
                         )
                     )
@@ -251,7 +260,7 @@ fun SignUpScreen(
                         text = "Full name",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SignUpTextPrimary
+                        color = signUpTextPrimary
                     )
                     OutlinedTextField(
                         value = fullName,
@@ -282,12 +291,12 @@ fun SignUpScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignUpFieldBg,
-                            unfocusedContainerColor = SignUpFieldBg,
+                            focusedContainerColor = signUpFieldBg,
+                            unfocusedContainerColor = signUpFieldBg,
                             focusedBorderColor = SignUpPurplePrimary,
-                            unfocusedBorderColor = SignUpFieldBorder,
-                            focusedTextColor = SignUpTextPrimary,
-                            unfocusedTextColor = SignUpTextPrimary,
+                            unfocusedBorderColor = signUpFieldBorder,
+                            focusedTextColor = signUpTextPrimary,
+                            unfocusedTextColor = signUpTextPrimary,
                             cursorColor = SignUpPurplePrimary
                         )
                     )
@@ -299,7 +308,7 @@ fun SignUpScreen(
                         text = "Username",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SignUpTextPrimary
+                        color = signUpTextPrimary
                     )
                     OutlinedTextField(
                         value = username,
@@ -330,12 +339,12 @@ fun SignUpScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignUpFieldBg,
-                            unfocusedContainerColor = SignUpFieldBg,
+                            focusedContainerColor = signUpFieldBg,
+                            unfocusedContainerColor = signUpFieldBg,
                             focusedBorderColor = SignUpPurplePrimary,
-                            unfocusedBorderColor = SignUpFieldBorder,
-                            focusedTextColor = SignUpTextPrimary,
-                            unfocusedTextColor = SignUpTextPrimary,
+                            unfocusedBorderColor = signUpFieldBorder,
+                            focusedTextColor = signUpTextPrimary,
+                            unfocusedTextColor = signUpTextPrimary,
                             cursorColor = SignUpPurplePrimary
                         )
                     )
@@ -347,7 +356,7 @@ fun SignUpScreen(
                         text = "Password",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SignUpTextPrimary
+                        color = signUpTextPrimary
                     )
                     OutlinedTextField(
                         value = password,
@@ -397,19 +406,19 @@ fun SignUpScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SignUpFieldBg,
-                            unfocusedContainerColor = SignUpFieldBg,
+                            focusedContainerColor = signUpFieldBg,
+                            unfocusedContainerColor = signUpFieldBg,
                             focusedBorderColor = SignUpPurplePrimary,
-                            unfocusedBorderColor = SignUpFieldBorder,
-                            focusedTextColor = SignUpTextPrimary,
-                            unfocusedTextColor = SignUpTextPrimary,
+                            unfocusedBorderColor = signUpFieldBorder,
+                            focusedTextColor = signUpTextPrimary,
+                            unfocusedTextColor = signUpTextPrimary,
                             cursorColor = SignUpPurplePrimary
                         )
                     )
                     Text(
                         text = "Use at least 8 characters",
                         fontSize = 12.sp,
-                        color = SignUpTextSecondary
+                        color = signUpTextSecondary
                     )
                 }
 
@@ -438,7 +447,7 @@ fun SignUpScreen(
                         Text(
                             text = "I agree to the ",
                             fontSize = 13.sp,
-                            color = SignUpTextSecondary
+                            color = signUpTextSecondary
                         )
                         Text(
                             text = "Terms",
@@ -516,7 +525,7 @@ fun SignUpScreen(
                 ) {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = SignUpTextSecondary)) {
+                            withStyle(SpanStyle(color = signUpTextSecondary)) {
                                 append("Already have an account? ")
                             }
                             withStyle(

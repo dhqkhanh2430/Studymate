@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -77,7 +78,7 @@ fun CreateSubjectScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -91,13 +92,13 @@ fun CreateSubjectScreen(
                     onClick = onBackClick,
                     modifier = Modifier
                         .size(44.dp)
-                        .background(Color.White, CircleShape)
-                        .border(1.dp, Color(0xFFF0EDF5), CircleShape)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ChevronLeft,
                         contentDescription = "Back",
-                        tint = TextDark,
+                        tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -177,13 +178,13 @@ fun CreateSubjectScreen(
                 text = "Create a new subject",
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextDark
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Add a name and a few notes so everything you study stays easy to find.",
                 fontSize = 13.sp,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -192,8 +193,8 @@ fun CreateSubjectScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Subject name", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextDark)
-                Text(text = "Required", fontSize = 12.sp, color = TextGray)
+                Text(text = "Subject name", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground)
+                Text(text = "Required", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
@@ -210,9 +211,11 @@ fun CreateSubjectScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
-                    unfocusedBorderColor = Color(0xFFF0EDF5),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
@@ -222,23 +225,25 @@ fun CreateSubjectScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Note details", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextDark)
-                Text(text = "${noteDetails.length}/300", fontSize = 12.sp, color = TextGray)
+                Text(text = "Note details", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground)
+                Text(text = "${noteDetails.length}/300", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = noteDetails,
                 onValueChange = { if (it.length <= 300) noteDetails = it },
-                placeholder = { Text("Add topics, goals, or anything you want to remember...", color = TextGray, fontSize = 13.sp) },
+                placeholder = { Text("Add topics, goals, or anything you want to remember...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
-                    unfocusedBorderColor = Color(0xFFF0EDF5),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 ),
                 supportingText = {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -37,6 +37,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -144,8 +145,13 @@ fun CreateTaskScreen(
         )
     }
 
+    val textDark = MaterialTheme.colorScheme.onBackground
+    val textGray = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardSurface = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+
     Scaffold(
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -159,26 +165,26 @@ fun CreateTaskScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(50))
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, RoundedCornerShape(50))
                         .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = TextDark)
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Back", tint = textDark)
                 }
 
-                Text(text = "Create group task", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text(text = "Create group task", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = textDark)
 
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(50))
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, RoundedCornerShape(50))
                         .clickable { onCloseClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Close", tint = TextDark)
+                    Icon(Icons.Outlined.Close, contentDescription = "Close", tint = textDark)
                 }
             }
         },
@@ -235,19 +241,21 @@ fun CreateTaskScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Text(text = "Task name", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+            Text(text = "Task name", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textDark)
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = taskName,
                 onValueChange = onTaskNameChange,
-                placeholder = { Text("e.g. Review presentation slides", color = TextGray) },
+                placeholder = { Text("e.g. Review presentation slides", color = textGray) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
-                    unfocusedBorderColor = Color(0xFFF0EDF5),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
@@ -268,7 +276,7 @@ fun CreateTaskScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "Choose group", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                Text(text = "Choose group", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textDark)
                 Row(
                     modifier = Modifier.clickable { onRefreshGroups() },
                     verticalAlignment = Alignment.CenterVertically
@@ -284,8 +292,8 @@ fun CreateTaskScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(16.dp))
+                        .background(cardSurface)
+                        .border(1.dp, cardBorder, RoundedCornerShape(16.dp))
                         .clickable(enabled = groups.isNotEmpty()) { groupMenuExpanded = true }
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -302,14 +310,14 @@ fun CreateTaskScreen(
                     Text(
                         text = label,
                         fontSize = 14.sp,
-                        color = if (selectedGroup != null) TextDark else TextGray,
+                        color = if (selectedGroup != null) textDark else textGray,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f)
                     )
                     if (isLoadingGroups) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = PurplePrimary)
                     } else {
-                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = TextGray)
+                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = textGray)
                     }
                 }
 
@@ -343,14 +351,14 @@ fun CreateTaskScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Due date", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Text(text = "Due date", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textDark)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White)
-                            .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+                            .background(cardSurface)
+                            .border(1.dp, cardBorder, RoundedCornerShape(14.dp))
                             .clickable { datePickerDialog.show() }
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -365,7 +373,7 @@ fun CreateTaskScreen(
                         Text(
                             text = dueDate.ifBlank { LocalDate.now().toString() },
                             fontSize = 13.sp,
-                            color = TextDark,
+                            color = textDark,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
@@ -373,14 +381,14 @@ fun CreateTaskScreen(
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Time", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    Text(text = "Time", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textDark)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White)
-                            .border(1.dp, Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+                            .background(cardSurface)
+                            .border(1.dp, cardBorder, RoundedCornerShape(14.dp))
                             .clickable { timePickerDialog.show() }
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -395,7 +403,7 @@ fun CreateTaskScreen(
                         Text(
                             text = time.ifBlank { "5:00 PM" },
                             fontSize = 13.sp,
-                            color = TextDark,
+                            color = textDark,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
@@ -407,7 +415,7 @@ fun CreateTaskScreen(
 
             // Priority
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Priority", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                Text(text = "Priority", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textDark)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -420,10 +428,10 @@ fun CreateTaskScreen(
                                 .weight(1f)
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) Color(0xFFF3E8FF) else Color.White)
+                                .background(if (active) Color(0xFFF3E8FF) else cardSurface)
                                 .border(
                                     1.dp,
-                                    if (active) PurplePrimary else Color(0xFFF0EDF5),
+                                    if (active) PurplePrimary else cardBorder,
                                     RoundedCornerShape(14.dp)
                                 )
                                 .clickable { onPriorityChange(level) },
@@ -433,7 +441,7 @@ fun CreateTaskScreen(
                                 text = level,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) PurplePrimary else TextGray,
+                                color = if (active) PurplePrimary else textGray,
                             )
                         }
                     }
@@ -449,8 +457,8 @@ fun CreateTaskScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = "Assign to", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                    Text(text = "${selectedMemberIds.size} people selected", fontSize = 11.sp, color = TextGray)
+                    Text(text = "Assign to", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textDark)
+                    Text(text = "${selectedMemberIds.size} people selected", fontSize = 11.sp, color = textGray)
                 }
                 if (members.isNotEmpty()) {
                     Text(
@@ -477,7 +485,7 @@ fun CreateTaskScreen(
                 Text(
                     text = "No members available in this group yet.",
                     fontSize = 12.sp,
-                    color = TextGray,
+                    color = textGray,
                 )
             } else {
                 members.chunked(2).forEachIndexed { rowIndex, rowMembers ->
@@ -501,6 +509,9 @@ fun CreateTaskScreen(
                                 initials = initials,
                                 bg = MemberBadgeColors[colorIdx],
                                 isSelected = isSelected,
+                                cardSurface = cardSurface,
+                                cardBorder = cardBorder,
+                                textDark = textDark,
                                 onToggle = { onToggleMemberSelect(member.userId) },
                                 modifier = Modifier.weight(1f)
                             )
@@ -514,19 +525,21 @@ fun CreateTaskScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Notes (optional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+            Text(text = "Notes (optional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textDark)
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
                 value = notes,
                 onValueChange = onNotesChange,
-                placeholder = { Text("Add instructions or links...", color = TextGray, fontSize = 13.sp) },
+                placeholder = { Text("Add instructions or links...", color = textGray, fontSize = 13.sp) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
-                    unfocusedBorderColor = Color(0xFFF0EDF5),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
@@ -541,14 +554,17 @@ fun MemberCard(
     initials: String,
     bg: Color,
     isSelected: Boolean,
+    cardSurface: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
+    textDark: Color = MaterialTheme.colorScheme.onBackground,
     onToggle: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (isSelected) Color(0xFFF3E8FF) else Color.White)
-            .border(1.dp, if (isSelected) PurplePrimary else Color(0xFFF0EDF5), RoundedCornerShape(14.dp))
+            .background(if (isSelected) PurpleLightBg else cardSurface)
+            .border(1.dp, if (isSelected) PurplePrimary else cardBorder, RoundedCornerShape(14.dp))
             .clickable { onToggle() }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -568,7 +584,7 @@ fun MemberCard(
                 Text(text = initials, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark, maxLines = 1)
+            Text(text = name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = textDark, maxLines = 1)
         }
         Checkbox(
             checked = isSelected,

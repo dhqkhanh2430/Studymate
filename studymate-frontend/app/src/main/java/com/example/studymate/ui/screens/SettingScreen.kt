@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +104,16 @@ fun SettingsScreen(
     var taskReminders by remember { mutableStateOf(initialTaskReminders) }
     var groupUpdates by remember { mutableStateOf(initialGroupUpdates) }
 
+    val isDark = isSystemInDarkTheme() || isDarkMode
+    val settingsBgTop = if (isDark) Color(0xFF121018) else SettingsBgTop
+    val settingsBgBottom = if (isDark) Color(0xFF1E1A26) else SettingsBgBottom
+    val settingsCardBg = if (isDark) Color(0xFF1E1A26) else SettingsCardBg
+    val settingsCardBorder = if (isDark) Color(0xFF494354) else SettingsCardBorder
+    val settingsTextPrimary = if (isDark) Color(0xFFF4F0FA) else SettingsTextPrimary
+    val settingsTextSecondary = if (isDark) Color(0xFFD0C9DB) else SettingsTextSecondary
+    val settingsSegmentTrack = if (isDark) Color(0xFF2D2738) else SettingsSegmentTrack
+    val settingsDivider = if (isDark) Color(0xFF2D2738) else SettingsDivider
+
     Scaffold(
         containerColor = Color.Transparent
     ) { innerPadding ->
@@ -111,7 +122,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(SettingsBgTop, SettingsBgBottom, Color.White)
+                        colors = listOf(settingsBgTop, settingsBgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -135,13 +146,13 @@ fun SettingsScreen(
                         onClick = onBackClick,
                         modifier = Modifier
                             .size(42.dp)
-                            .background(Color(0xFFF6F0FF), RoundedCornerShape(14.dp))
-                            .border(1.dp, Color(0xFFEAE0FA), RoundedCornerShape(14.dp))
+                            .background(if (isDark) Color(0xFF2D2738) else Color(0xFFF6F0FF), RoundedCornerShape(14.dp))
+                            .border(1.dp, settingsCardBorder, RoundedCornerShape(14.dp))
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
                             contentDescription = "Back",
-                            tint = SettingsTextPrimary,
+                            tint = settingsTextPrimary,
                             modifier = Modifier
                                 .size(17.dp)
                                 .offset(x = 2.dp)
@@ -152,7 +163,7 @@ fun SettingsScreen(
                         text = "Settings",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SettingsTextPrimary
+                        color = settingsTextPrimary
                     )
 
                     Surface(
@@ -175,26 +186,30 @@ fun SettingsScreen(
                 SectionBlock(
                     title = "Your subjects",
                     subtitle = "Organise what you're learning",
-                    onAddClick = onAddSubjectClick
+                    onAddClick = onAddSubjectClick,
+                    textPrimary = settingsTextPrimary,
+                    textSecondary = settingsTextSecondary
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        color = SettingsCardBg,
-                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        color = settingsCardBg,
+                        border = BorderStroke(1.dp, settingsCardBorder),
                         shadowElevation = 1.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             subjects.forEachIndexed { index, subject ->
                                 SubjectRow(
                                     item = subject,
+                                    textPrimary = settingsTextPrimary,
+                                    textSecondary = settingsTextSecondary,
                                     onMenuClick = { onSubjectMenuClick(subject) }
                                 )
                                 if (index < subjects.lastIndex) {
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 16.dp),
                                         thickness = 1.dp,
-                                        color = SettingsDivider
+                                        color = settingsDivider
                                     )
                                 }
                             }
@@ -206,26 +221,30 @@ fun SettingsScreen(
                 SectionBlock(
                     title = "Your groups",
                     subtitle = "Study better together",
-                    onAddClick = onAddGroupClick
+                    onAddClick = onAddGroupClick,
+                    textPrimary = settingsTextPrimary,
+                    textSecondary = settingsTextSecondary
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        color = SettingsCardBg,
-                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        color = settingsCardBg,
+                        border = BorderStroke(1.dp, settingsCardBorder),
                         shadowElevation = 1.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             groups.forEachIndexed { index, group ->
                                 StudyGroupRow(
                                     item = group,
+                                    textPrimary = settingsTextPrimary,
+                                    textSecondary = settingsTextSecondary,
                                     onMenuClick = { onGroupMenuClick(group) }
                                 )
                                 if (index < groups.lastIndex) {
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 16.dp),
                                         thickness = 1.dp,
-                                        color = SettingsDivider
+                                        color = settingsDivider
                                     )
                                 }
                             }
@@ -240,20 +259,20 @@ fun SettingsScreen(
                             text = "Preferences",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SettingsTextPrimary
+                            color = settingsTextPrimary
                         )
                         Text(
                             text = "Personalise your StudyMate",
                             fontSize = 12.sp,
-                            color = SettingsTextSecondary
+                            color = settingsTextSecondary
                         )
                     }
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        color = SettingsCardBg,
-                        border = BorderStroke(1.dp, SettingsCardBorder),
+                        color = settingsCardBg,
+                        border = BorderStroke(1.dp, settingsCardBorder),
                         shadowElevation = 1.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -278,18 +297,21 @@ fun SettingsScreen(
                                             text = "Appearance",
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = SettingsTextPrimary
+                                            color = settingsTextPrimary
                                         )
                                         Text(
                                             text = "Choose light or dark mode",
                                             fontSize = 12.sp,
-                                            color = SettingsTextSecondary
+                                            color = settingsTextSecondary
                                         )
                                     }
                                 }
 
                                 AppearanceSegmentedControl(
                                     isDarkMode = isDarkMode,
+                                    trackBg = settingsSegmentTrack,
+                                    textPrimary = settingsTextPrimary,
+                                    textSecondary = settingsTextSecondary,
                                     onSelectDarkMode = { dark ->
                                         isDarkMode = dark
                                         onDarkModeChanged(dark)
@@ -300,7 +322,7 @@ fun SettingsScreen(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 thickness = 1.dp,
-                                color = SettingsDivider
+                                color = settingsDivider
                             )
 
                             // Task reminders - Navigation Row
@@ -308,13 +330,15 @@ fun SettingsScreen(
                                 icon = Icons.Outlined.Notifications,
                                 title = "Task reminders",
                                 subtitle = "Configure timing & alerts",
+                                textPrimary = settingsTextPrimary,
+                                textSecondary = settingsTextSecondary,
                                 onClick = onTaskRemindersClick
                             )
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 thickness = 1.dp,
-                                color = SettingsDivider
+                                color = settingsDivider
                             )
 
                             // Group updates
@@ -323,6 +347,8 @@ fun SettingsScreen(
                                 title = "Group updates",
                                 subtitle = "New tasks and messages",
                                 checked = groupUpdates,
+                                textPrimary = settingsTextPrimary,
+                                textSecondary = settingsTextSecondary,
                                 onCheckedChange = { checked ->
                                     groupUpdates = checked
                                     onGroupUpdatesChanged(checked)
@@ -530,6 +556,8 @@ private fun SectionBlock(
     title: String,
     subtitle: String,
     onAddClick: () -> Unit,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     content: @Composable () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -543,12 +571,12 @@ private fun SectionBlock(
                     text = title,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SettingsTextPrimary
+                    color = textPrimary
                 )
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
-                    color = SettingsTextSecondary
+                    color = textSecondary
                 )
             }
 
@@ -576,6 +604,8 @@ private fun SectionBlock(
 @Composable
 private fun SubjectRow(
     item: SubjectItemUi,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     onMenuClick: () -> Unit
 ) {
     Row(
@@ -600,14 +630,14 @@ private fun SubjectRow(
                     text = item.name,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SettingsTextPrimary,
+                    color = textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = item.taskCountText,
                     fontSize = 12.sp,
-                    color = SettingsTextSecondary,
+                    color = textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -621,7 +651,7 @@ private fun SubjectRow(
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = "More options for ${item.name}",
-                tint = SettingsTextSecondary,
+                tint = textSecondary,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -631,6 +661,8 @@ private fun SubjectRow(
 @Composable
 private fun StudyGroupRow(
     item: StudyGroupItemUi,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     onMenuClick: () -> Unit
 ) {
     Row(
@@ -652,14 +684,14 @@ private fun StudyGroupRow(
                     text = item.name,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SettingsTextPrimary,
+                    color = textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = item.membersText,
                     fontSize = 12.sp,
-                    color = SettingsTextSecondary,
+                    color = textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -725,6 +757,9 @@ private fun StackedGroupAvatars(badgeText: String) {
 @Composable
 private fun AppearanceSegmentedControl(
     isDarkMode: Boolean,
+    trackBg: Color = SettingsSegmentTrack,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     onSelectDarkMode: (Boolean) -> Unit
 ) {
     Row(
@@ -732,7 +767,7 @@ private fun AppearanceSegmentedControl(
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(SettingsSegmentTrack)
+            .background(trackBg)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -757,7 +792,7 @@ private fun AppearanceSegmentedControl(
                 text = "Light",
                 fontSize = 13.sp,
                 fontWeight = if (!isDarkMode) FontWeight.Bold else FontWeight.Medium,
-                color = if (!isDarkMode) SettingsPurpleDark else SettingsTextSecondary
+                color = if (!isDarkMode) SettingsPurpleDark else textSecondary
             )
         }
 
@@ -770,7 +805,7 @@ private fun AppearanceSegmentedControl(
                         Modifier
                             .shadow(2.dp, RoundedCornerShape(11.dp))
                             .clip(RoundedCornerShape(11.dp))
-                            .background(Color.White)
+                            .background(if (isDarkMode) Color(0xFF3E364A) else Color.White)
                     } else {
                         Modifier.clip(RoundedCornerShape(11.dp))
                     }
@@ -782,7 +817,7 @@ private fun AppearanceSegmentedControl(
                 text = "Dark",
                 fontSize = 13.sp,
                 fontWeight = if (isDarkMode) FontWeight.Bold else FontWeight.Medium,
-                color = if (isDarkMode) SettingsPurpleDark else SettingsTextSecondary
+                color = if (isDarkMode) Color.White else textSecondary
             )
         }
     }
@@ -793,6 +828,8 @@ private fun PreferenceNavigationRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     onClick: () -> Unit
 ) {
     Surface(
@@ -822,12 +859,12 @@ private fun PreferenceNavigationRow(
                         text = title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SettingsTextPrimary
+                        color = textPrimary
                     )
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = SettingsTextSecondary
+                        color = textSecondary
                     )
                 }
             }
@@ -835,7 +872,7 @@ private fun PreferenceNavigationRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                 contentDescription = "Open $title settings",
-                tint = SettingsTextSecondary,
+                tint = textSecondary,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -848,6 +885,8 @@ private fun PreferenceToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
+    textPrimary: Color = SettingsTextPrimary,
+    textSecondary: Color = SettingsTextSecondary,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -872,12 +911,12 @@ private fun PreferenceToggleRow(
                     text = title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SettingsTextPrimary
+                    color = textPrimary
                 )
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
-                    color = SettingsTextSecondary
+                    color = textSecondary
                 )
             }
         }

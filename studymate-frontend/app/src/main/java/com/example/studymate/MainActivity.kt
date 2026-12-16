@@ -592,6 +592,7 @@ private fun StudyMateAuthFlow(
 
         AppRoute.FOCUS_MODE -> {
             FocusModeScreen(
+
                 focusManager = focusManager,
                 authToken = savedSession?.token.orEmpty(),
                 onBackClick = { route = AppRoute.DASHBOARD }

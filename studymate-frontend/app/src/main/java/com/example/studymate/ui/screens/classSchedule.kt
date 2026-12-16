@@ -3,6 +3,7 @@ package com.example.studymate.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -207,6 +208,10 @@ fun ClassScheduleScreen(
         }
     }
 
+    val isDark = isSystemInDarkTheme()
+    val scheduleBgTop = if (isDark) Color(0xFF121018) else ScheduleV2BgTop
+    val scheduleBgBottom = if (isDark) Color(0xFF1E1A26) else ScheduleV2BgBottom
+
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -222,7 +227,7 @@ fun ClassScheduleScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(ScheduleV2BgTop, ScheduleV2BgBottom)
+                        colors = listOf(scheduleBgTop, scheduleBgBottom)
                     )
                 )
                 .padding(innerPadding)

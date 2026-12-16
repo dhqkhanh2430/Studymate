@@ -25,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -55,9 +56,6 @@ import com.example.studymate.ui.theme.StudyMateTheme
 import java.util.Locale
 
 private val PurplePrimaryColor = Color(0xFF8B1DF6)
-private val TextDarkColor = Color(0xFF141118)
-private val TextGrayColor = Color(0xFF7A7485)
-private val BorderLightColor = Color(0xFFF0EDF5)
 
 @Composable
 fun CreateClassScreen(
@@ -87,7 +85,7 @@ fun CreateClassScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = Color(0xFFFCFAFF),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CreateClassTopBar(
                 onBackClick = onBackClick
@@ -125,7 +123,7 @@ fun CreateClassScreen(
                 text = stringResource(R.string.add_new_class),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextDarkColor
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -133,7 +131,7 @@ fun CreateClassScreen(
             Text(
                 text = stringResource(R.string.add_class_subtitle),
                 fontSize = 13.sp,
-                color = TextGrayColor,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
             )
 
@@ -143,7 +141,7 @@ fun CreateClassScreen(
                 text = stringResource(R.string.class_name_label),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextDarkColor
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -154,7 +152,7 @@ fun CreateClassScreen(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.class_name_placeholder),
-                        color = TextGrayColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
                 },
@@ -171,11 +169,11 @@ fun CreateClassScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimaryColor,
-                    unfocusedBorderColor = BorderLightColor,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedTextColor = TextDarkColor,
-                    unfocusedTextColor = TextDarkColor
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
@@ -190,7 +188,7 @@ fun CreateClassScreen(
                         text = stringResource(R.string.subject_label),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextDarkColor
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Box {
@@ -238,7 +236,7 @@ fun CreateClassScreen(
                         text = stringResource(R.string.class_time_label),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextDarkColor
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     SelectTimeField(
@@ -269,7 +267,7 @@ fun CreateClassScreen(
                 text = stringResource(R.string.days_of_week_label),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextDarkColor
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -326,15 +324,15 @@ private fun CreateClassTopBar(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White)
-                .border(1.dp, BorderLightColor, CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 .clickable { onBackClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_back_arrow),
                 contentDescription = stringResource(R.string.back_content_desc),
-                tint = TextDarkColor,
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -342,7 +340,7 @@ private fun CreateClassTopBar(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFFAF0F6))
+                .background(MaterialTheme.colorScheme.primaryContainer)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Text(
@@ -394,8 +392,8 @@ private fun SelectSubjectDropdown(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, BorderLightColor, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
             .clickable { onSubjectClick() }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
@@ -409,7 +407,7 @@ private fun SelectSubjectDropdown(
                 text = selectedSubject.ifEmpty {
                     if (hasSubjects) stringResource(R.string.subject_placeholder) else "No subjects"
                 },
-                color = if (selectedSubject.isEmpty()) TextGrayColor else TextDarkColor,
+                color = if (selectedSubject.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -436,8 +434,8 @@ private fun SelectTimeField(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, BorderLightColor, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
             .clickable { onTimeClick() }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
@@ -449,13 +447,13 @@ private fun SelectTimeField(
         ) {
             Text(
                 text = selectedTime.ifEmpty { stringResource(R.string.time_placeholder) },
-                color = if (selectedTime.isEmpty()) TextGrayColor else TextDarkColor,
+                color = if (selectedTime.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
                 fontSize = 14.sp
             )
             Icon(
                 painter = painterResource(R.drawable.ic_clock),
                 contentDescription = null,
-                tint = TextDarkColor,
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -482,11 +480,11 @@ private fun DaysOfWeekSelector(
                     .height(48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
-                        if (isSelected) PurplePrimaryColor.copy(alpha = 0.12f) else Color.White
+                        if (isSelected) PurplePrimaryColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
                     )
                     .border(
                         1.dp,
-                        if (isSelected) PurplePrimaryColor else BorderLightColor,
+                        if (isSelected) PurplePrimaryColor else MaterialTheme.colorScheme.outline,
                         RoundedCornerShape(14.dp)
                     )
                     .clickable { onDayToggle(index) },
@@ -496,7 +494,7 @@ private fun DaysOfWeekSelector(
                     text = day,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isSelected) PurplePrimaryColor else TextDarkColor
+                    color = if (isSelected) PurplePrimaryColor else MaterialTheme.colorScheme.onBackground
                 )
             }
         }
@@ -513,8 +511,8 @@ private fun RepeatWeeklyCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
-            .border(1.dp, BorderLightColor, RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
             .clickable { onToggleRepeat() }
             .padding(16.dp)
     ) {
@@ -528,13 +526,13 @@ private fun RepeatWeeklyCard(
                     text = stringResource(R.string.repeat_weekly_label),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDarkColor
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.repeat_weekly_subtitle),
                     fontSize = 12.sp,
-                    color = TextGrayColor
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -605,7 +603,7 @@ private fun CreateClassBottomBar(
 
         Text(
             text = stringResource(R.string.create_class_caption),
-            color = TextGrayColor,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             textAlign = TextAlign.Center
         )

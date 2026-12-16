@@ -19,17 +19,17 @@ val StudyMatePurpleLight = Color(0xFFF3E8FF)
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFB066FF),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF4A0099),
-    onPrimaryContainer = Color(0xFFF3E8FF),
+    primaryContainer = Color(0xFF2E1A52),
+    onPrimaryContainer = Color(0xFFCFBFFA),
     secondary = Color(0xFFD0BCFF),
     onSecondary = Color(0xFF381E72),
-    background = Color(0xFF121018),
-    onBackground = Color(0xFFF4F0FA),
-    surface = Color(0xFF1E1A26),
-    onSurface = Color(0xFFF4F0FA),
-    surfaceVariant = Color(0xFF2D2738),
-    onSurfaceVariant = Color(0xFFD0C9DB),
-    outline = Color(0xFF494354)
+    background = Color(0xFF110722),
+    onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF1E1238),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF2E1A52),
+    onSurfaceVariant = Color(0xFFCFBFFA),
+    outline = Color(0xFF382361)
 )
 
 private val LightColorScheme = lightColorScheme(
