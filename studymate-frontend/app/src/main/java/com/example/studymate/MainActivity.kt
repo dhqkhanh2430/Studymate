@@ -71,6 +71,7 @@ import com.example.studymate.ui.screens.StudyInsightsScreen
 import com.example.studymate.ui.screens.TimelineScreen
 import com.example.studymate.ui.theme.StudyMateTheme
 import kotlinx.coroutines.launch
+import android.app.Activity
 
 private enum class AppRoute {
     SIGN_IN,
@@ -142,11 +143,18 @@ private fun StudyMateAuthFlow(
     LaunchedEffect(savedSession?.token) {
         val token = savedSession?.token.orEmpty()
         if (token.isNotBlank()) {
-            AuthApiClient.validateSession(token).onFailure {
-                AuthSessionStore.clear(context)
-                savedSession = null
-                route = AppRoute.SIGN_IN
-            }
+            AuthApiClient.validateSession(token)
+                .onSuccess {
+                    // Sync FCM token
+                    (context as? Activity)?.let { activity ->
+                        FcmHelper.syncToken(activity, token)
+                    }
+                }
+                .onFailure {
+                    AuthSessionStore.clear(context)
+                    savedSession = null
+                    route = AppRoute.SIGN_IN
+                }
         }
     }
 

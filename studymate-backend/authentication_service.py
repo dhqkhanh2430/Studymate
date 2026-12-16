@@ -15,6 +15,7 @@ from database import (
     streaks_col,
     tokens_col,
     users_col,
+    fcm_tokens_col,
 )
 from routers.subjects import router as subjects_router
 from routers.tasks import router as tasks_router
@@ -24,6 +25,7 @@ from routers.reminders import router as reminders_router
 from routers.focus import router as focus_router
 from routers.posts import router as posts_router
 from routers.chatbot import router as chatbot_router
+from routers.analytics import router as analytics_router
 
 app = FastAPI(title="StudyMate Auth API", version="1.0.0")
 
@@ -43,6 +45,7 @@ app.include_router(reminders_router)
 app.include_router(focus_router)
 app.include_router(posts_router)
 app.include_router(chatbot_router)
+app.include_router(analytics_router)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -222,7 +225,7 @@ def login(req: LoginRequest):
 
 
 @app.get("/api/auth/session")
-def check_session(authorization: Optional[str] = Header(None)):
+def check_session(authorization: Optional[str] = Header(None), localDate: Optional[date] = None):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing token")
     token_str = authorization.split(" ", 1)[1].strip()
@@ -233,6 +236,47 @@ def check_session(authorization: Optional[str] = Header(None)):
         tokens_col.delete_one({"token": token_str})
         raise HTTPException(status_code=401, detail="Token expired")
 
+    user_id = session["userId"]
     user = users_col.find_one({"userId": session["userId"]})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
     session.pop("_id", None)
-    return {"valid": True, "user": sanitize_user(user), "session": session}
+    if localDate:
+        validate_logical_date(localDate)
+        streak, badges = update_streak_and_badges(user_id, localDate.isoformat())
+    else:
+        streak = streaks_col.find_one({"userId": user_id}, {"_id": 0})
+        badges = list(badges_col.find({"userId": user_id}, {"_id": 0}))
+
+    return {
+        "valid": True,
+        "user": sanitize_user(user),
+        "session": session,
+        "streak": streak,
+        "badges": badges,
+    }
+
+class LogoutRequest(BaseModel):
+    fcmToken: Optional[str] = None
+
+
+@app.post("/api/auth/logout")
+def logout(
+    req: Optional[LogoutRequest] = None,
+    authorization: Optional[str] = Header(None),
+):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing token")
+
+    token_str = authorization.split(" ", 1)[1].strip()
+    session = tokens_col.find_one_and_delete({"token": token_str})
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid or already logged out token")
+
+    if req and req.fcmToken:
+        fcm_tokens_col.delete_one({
+            "userId": session["userId"],
+            "token": req.fcmToken.strip(),
+        })
+
+    return {"message": "Logged out successfully"}
