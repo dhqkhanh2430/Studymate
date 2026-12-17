@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.ExitToApp
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
@@ -94,7 +95,8 @@ fun SettingsScreen(
     onDarkModeChanged: (Boolean) -> Unit = {},
     onTaskRemindersChanged: (Boolean) -> Unit = {},
     onTaskRemindersClick: () -> Unit = {},
-    onGroupUpdatesChanged: (Boolean) -> Unit = {}
+    onGroupUpdatesChanged: (Boolean) -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
     BackHandler {
         onBackClick()
@@ -353,6 +355,43 @@ fun SettingsScreen(
                                     groupUpdates = checked
                                     onGroupUpdatesChanged(checked)
                                 }
+                            )
+                        }
+                    }
+                }
+
+                // Sign out button
+                Surface(
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = settingsCardBg,
+                    border = BorderStroke(1.dp, settingsCardBorder),
+                    shadowElevation = 1.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        SettingsIconBadge(
+                            icon = Icons.Outlined.ExitToApp,
+                            tint = Color(0xFFD93025),
+                            bg = if (isDark) Color(0xFF4A1515) else Color(0xFFFCE8E6)
+                        )
+                        Column {
+                            Text(
+                                text = "Sign out",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFD93025)
+                            )
+                            Text(
+                                text = "Log out from your StudyMate account",
+                                fontSize = 12.sp,
+                                color = settingsTextSecondary
                             )
                         }
                     }

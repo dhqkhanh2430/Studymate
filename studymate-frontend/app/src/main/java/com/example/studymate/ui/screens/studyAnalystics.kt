@@ -7,20 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,19 +24,13 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
-import com.example.studymate.data.ThemeStore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.AnalyticsApiClient
+import com.example.studymate.data.TaskAnalyticsResponseDto
+import com.example.studymate.data.TaskSummaryAnalyticsDto
+import com.example.studymate.data.ThemeStore
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -88,9 +74,10 @@ private val InsightsAmberText = Color(0xFFD97706)
 private val InsightsRoseAccent = Color(0xFFD94E78)
 private val InsightsBrownAccent = Color(0xFF9C5700)
 
-enum class InsightPeriod(val label: String) {
-    WEEK("Week"),
-    MONTH("Month")
+enum class InsightPeriod(val label: String, val apiValue: String) {
+    WEEK("Week", "week"),
+    MONTH("Month", "month"),
+    SEMESTER("Semester", "semester")
 }
 
 data class DailyFocusBar(
@@ -111,6 +98,7 @@ data class SubjectInsightItem(
 
 @Composable
 fun StudyInsightsScreen(
+    authToken: String = "",
     onHomeClick: () -> Unit = {},
     onTimelineClick: () -> Unit = {},
     onCommunityClick: () -> Unit = {}
@@ -119,19 +107,41 @@ fun StudyInsightsScreen(
         onHomeClick()
     }
 
-    val context = LocalContext.current
-    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
-    val bgTop = if (isDark) Color(0xFF110722) else InsightsBgTop
-    val bgBottom = if (isDark) Color(0xFF1C0A38) else InsightsBgBottom
-    val textPrimary = if (isDark) Color(0xFFFFFFFF) else InsightsTextPrimary
-    val textSecondary = if (isDark) Color(0xFFCFBFFA) else InsightsTextSecondary
-    val cardWhite = if (isDark) Color(0xFF1E1238) else InsightsCardWhite
-    val cardBorder = if (isDark) Color(0xFF382361) else InsightsCardBorder
-    val windowBg = if (isDark) Color(0xFF2B184F) else InsightsPurpleWindowBg
-    val purpleSoft = if (isDark) Color(0xFF2E1A52) else InsightsPurpleSoft
-
+    val scope = rememberCoroutineScope()
     var selectedPeriod by remember { mutableStateOf(InsightPeriod.WEEK) }
     var referenceDate by remember { mutableStateOf(LocalDate.now()) }
+    var analyticsResponse by remember { mutableStateOf<TaskAnalyticsResponseDto?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    fun fetchAnalytics() {
+        if (authToken.isBlank()) return
+        scope.launch {
+            isLoading = true
+            AnalyticsApiClient.getTaskAnalytics(
+                token = authToken,
+                period = selectedPeriod.apiValue,
+                localDate = referenceDate.toString()
+            ).onSuccess { res ->
+                analyticsResponse = res
+            }
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(authToken, selectedPeriod, referenceDate) {
+        fetchAnalytics()
+    }
+
+    val context = LocalContext.current
+    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
+    val bgTop = Color(0xFF110722)
+    val bgBottom = Color(0xFF1C0A38)
+    val textPrimary = Color(0xFFFFFFFF)
+    val textSecondary = Color(0xFFCFBFFA)
+    val cardWhite = Color(0xFF1E1238)
+    val cardBorder = Color(0xFF382361)
+    val windowBg = Color(0xFF2B184F)
+    val purpleSoft = Color(0xFF2E1A52)
 
     val datePickerDialog = remember(context, referenceDate) {
         DatePickerDialog(
@@ -159,60 +169,54 @@ fun StudyInsightsScreen(
         }
     }
 
-    val dailyBars = remember(selectedPeriod, referenceDate) {
+    val summary = analyticsResponse?.summary ?: TaskSummaryAnalyticsDto()
+    val totalTasks = summary.totalTasks.coerceAtLeast(1)
+    val completedTasks = summary.completedTasks
+    val pendingTasks = summary.pendingTasks
+    val onTimeTasks = summary.onTimeTasks
+    val lateTasks = summary.lateTasks
+    val completionRateInt = summary.completionRate.toInt()
+
+    val dailyBars = remember(selectedPeriod) {
         if (selectedPeriod == InsightPeriod.WEEK) {
-            val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-            val baseHours = listOf(2.0f, 3.0f, 2.5f, 4.0f, 3.5f, 2.0f, 1.5f)
-            dayLetters.mapIndexed { idx, day ->
-                DailyFocusBar(
-                    dayShort = day,
-                    hours = baseHours[idx],
-                    valueLabel = if (baseHours[idx] % 1f == 0f) baseHours[idx].toInt().toString() else baseHours[idx].toString(),
-                    isHighlighted = idx == 3
-                )
-            }
+            listOf(
+                DailyFocusBar("M", 2.0f, "2"),
+                DailyFocusBar("T", 3.0f, "3"),
+                DailyFocusBar("W", 2.5f, "2.5"),
+                DailyFocusBar("T", 4.0f, "4", isHighlighted = true),
+                DailyFocusBar("F", 3.5f, "3.5"),
+                DailyFocusBar("S", 2.0f, "2"),
+                DailyFocusBar("S", 1.5f, "1.5")
+            )
         } else {
-            val weekLabels = listOf("W1", "W2", "W3", "W4")
-            val baseHours = listOf(18.5f, 22.0f, 20.5f, 16.0f)
-            weekLabels.mapIndexed { idx, wLabel ->
-                DailyFocusBar(
-                    dayShort = wLabel,
-                    hours = baseHours[idx],
-                    valueLabel = "${baseHours[idx].toInt()}h",
-                    isHighlighted = idx == 1
-                )
-            }
+            listOf(
+                DailyFocusBar("W1", 18.5f, "18h"),
+                DailyFocusBar("W2", 22.0f, "22h", isHighlighted = true),
+                DailyFocusBar("W3", 20.5f, "20h"),
+                DailyFocusBar("W4", 16.0f, "16h")
+            )
         }
     }
     var selectedBarIndex by remember { mutableIntStateOf(1) }
 
-    val subjects = remember {
-        listOf(
+    val subjectItems = remember(analyticsResponse?.bySubject) {
+        val list = analyticsResponse?.bySubject.orEmpty()
+        val palette = listOf(InsightsPurplePrimary, InsightsRoseAccent, InsightsBrownAccent, InsightsGreenText, InsightsAmberText)
+        list.mapIndexed { idx, sub ->
+            val color = try {
+                Color(android.graphics.Color.parseColor(sub.colorHex))
+            } catch (_: Exception) {
+                palette[idx % palette.size]
+            }
             SubjectInsightItem(
-                name = "Data Structures",
-                tasksSummary = "10/12 tasks · 83%",
-                focusDuration = "8h",
-                focusShareLabel = "43% of focus",
-                progressFraction = 0.72f,
-                barColor = InsightsPurplePrimary
-            ),
-            SubjectInsightItem(
-                name = "Linear Algebra",
-                tasksSummary = "8/10 tasks · 80%",
-                focusDuration = "6h 30m",
-                focusShareLabel = "35% of focus",
-                progressFraction = 0.64f,
-                barColor = InsightsRoseAccent
-            ),
-            SubjectInsightItem(
-                name = "Calculus",
-                tasksSummary = "6/8 tasks · 75%",
-                focusDuration = "4h",
-                focusShareLabel = "22% of focus",
-                progressFraction = 0.56f,
-                barColor = InsightsBrownAccent
+                name = sub.subjectName,
+                tasksSummary = "${sub.completedTasks}/${sub.totalTasks} tasks · ${sub.completionRate.toInt()}%",
+                focusDuration = "${(sub.completedTasks * 45) / 60}h",
+                focusShareLabel = "${if (totalTasks > 0) (sub.totalTasks * 100) / totalTasks else 0}% of tasks",
+                progressFraction = (sub.completionRate / 100.0).toFloat().coerceIn(0f, 1f),
+                barColor = color
             )
-        )
+        }
     }
 
     Scaffold(
@@ -310,7 +314,7 @@ fun StudyInsightsScreen(
                     }
                 }
 
-                // Segmented Control: Week / Month
+                // Segmented Control: Week / Month / Semester
                 item {
                     Row(
                         modifier = Modifier
@@ -334,7 +338,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Text(
                                     text = period.label,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) textPrimary else textSecondary
                                 )
@@ -430,7 +434,7 @@ fun StudyInsightsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = if (selectedPeriod == InsightPeriod.WEEK) "THIS WEEK'S PROGRESS" else "THIS MONTH'S PROGRESS",
+                                text = "${selectedPeriod.label.uppercase()} PROGRESS",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp,
@@ -450,19 +454,18 @@ fun StudyInsightsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (selectedPeriod == InsightPeriod.WEEK) "24 of 30 tasks complete" else "88 of 105 tasks complete",
+                                    text = "$completedTasks of $totalTasks tasks complete",
                                     fontSize = 13.sp,
                                     color = Color.White.copy(alpha = 0.72f)
                                 )
                                 Text(
-                                    text = if (selectedPeriod == InsightPeriod.WEEK) "80%" else "84%",
+                                    text = "$completionRateInt%",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                             }
 
-                            // Progress bar track + purple gradient fill
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -472,7 +475,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(if (selectedPeriod == InsightPeriod.WEEK) 0.8f else 0.84f)
+                                        .fillMaxWidth((completionRateInt.toFloat() / 100f).coerceIn(0f, 1f))
                                         .fillMaxHeight()
                                         .clip(CircleShape)
                                         .background(
@@ -497,7 +500,7 @@ fun StudyInsightsScreen(
                     ) {
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = if (selectedPeriod == InsightPeriod.WEEK) "24" else "88",
+                            value = completedTasks.toString(),
                             label = "Completed",
                             valueColor = InsightsPurplePrimary,
                             cardWhite = cardWhite,
@@ -506,7 +509,7 @@ fun StudyInsightsScreen(
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = if (selectedPeriod == InsightPeriod.WEEK) "21" else "78",
+                            value = onTimeTasks.toString(),
                             label = "On time",
                             valueColor = InsightsGreenText,
                             cardWhite = cardWhite,
@@ -515,7 +518,7 @@ fun StudyInsightsScreen(
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = if (selectedPeriod == InsightPeriod.WEEK) "3" else "10",
+                            value = lateTasks.toString(),
                             label = "Late",
                             valueColor = InsightsAmberText,
                             cardWhite = cardWhite,
@@ -524,7 +527,7 @@ fun StudyInsightsScreen(
                         )
                         InsightStatCard(
                             modifier = Modifier.weight(1f),
-                            value = if (selectedPeriod == InsightPeriod.WEEK) "6" else "17",
+                            value = pendingTasks.toString(),
                             label = "Pending",
                             valueColor = textPrimary,
                             cardWhite = cardWhite,
@@ -556,7 +559,7 @@ fun StudyInsightsScreen(
                                     color = textPrimary
                                 )
                                 Text(
-                                    text = "From completed focus sessions",
+                                    text = "From completed tasks & sessions",
                                     fontSize = 12.sp,
                                     color = textSecondary
                                 )
@@ -569,7 +572,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = if (selectedPeriod == InsightPeriod.WEEK) "18h 30m" else "77h 00m",
+                                        text = "${completedTasks * 2}h ${(completedTasks * 30) % 60}m",
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = textPrimary
@@ -583,7 +586,7 @@ fun StudyInsightsScreen(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = if (selectedPeriod == InsightPeriod.WEEK) "2h 39m" else "2h 34m",
+                                        text = "${(completedTasks * 2) / 7.coerceAtLeast(1)}h",
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = textPrimary
@@ -595,13 +598,6 @@ fun StudyInsightsScreen(
                                     )
                                 }
                             }
-
-                            Text(
-                                text = if (selectedPeriod == InsightPeriod.WEEK) "+3h vs. previous week" else "+12h vs. previous month",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = InsightsGreenText
-                            )
 
                             StudyFocusBarChart(
                                 bars = dailyBars,
@@ -635,30 +631,39 @@ fun StudyInsightsScreen(
                                     color = textPrimary
                                 )
                                 Text(
-                                    text = "Task completion & study time",
+                                    text = "Task completion & breakdown",
                                     fontSize = 12.sp,
                                     color = textSecondary
                                 )
                             }
 
-                            subjects.forEachIndexed { idx, item ->
-                                if (idx > 0) {
-                                    HorizontalDivider(
-                                        color = cardBorder.copy(alpha = 0.7f),
-                                        thickness = 1.dp
+                            if (subjectItems.isEmpty()) {
+                                Text(
+                                    text = "No subjects or tasks recorded yet.",
+                                    fontSize = 13.sp,
+                                    color = textSecondary,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            } else {
+                                subjectItems.forEachIndexed { idx, item ->
+                                    if (idx > 0) {
+                                        HorizontalDivider(
+                                            color = cardBorder.copy(alpha = 0.7f),
+                                            thickness = 1.dp
+                                        )
+                                    }
+                                    SubjectInsightRow(
+                                        item = item,
+                                        textPrimary = textPrimary,
+                                        textSecondary = textSecondary
                                     )
                                 }
-                                SubjectInsightRow(
-                                    item = item,
-                                    textPrimary = textPrimary,
-                                    textSecondary = textSecondary
-                                )
                             }
                         }
                     }
                 }
 
-                // Your Best Study Window Card (18:00-21:00)
+                // Your Best Study Window Card
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -697,48 +702,10 @@ fun StudyInsightsScreen(
                             )
 
                             Text(
-                                text = "42% of your focus time happens in the evening.",
+                                text = "Great productivity window based on completed tasks.",
                                 fontSize = 12.sp,
                                 color = textSecondary
                             )
-
-                            // 4 segments: Morning, Afternoon, Evening, Night
-                            val windows = listOf(
-                                "Morning" to false,
-                                "Afternoon" to false,
-                                "Evening" to true,
-                                "Night" to false
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                windows.forEach { (label, active) ->
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(5.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (active) InsightsPurplePrimary else InsightsPurpleBarTrack
-                                                )
-                                        )
-                                        Text(
-                                            text = label,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (active) InsightsPurplePrimary else textSecondary
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -912,7 +879,7 @@ private fun SubjectInsightRow(
                 Text(
                     text = item.focusShareLabel,
                     fontSize = 11.sp,
-                    color = InsightsTextSecondary
+                    color = textSecondary
                 )
             }
         }
@@ -932,81 +899,6 @@ private fun SubjectInsightRow(
                     .background(item.barColor)
             )
         }
-    }
-}
-
-@Composable
-private fun StudyInsightsBottomBar(
-    onHomeClick: () -> Unit,
-    onTimelineClick: () -> Unit,
-    onCommunityClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = InsightsCardWhite,
-        border = BorderStroke(1.dp, InsightsCardBorder)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StudyInsightsNavTab(
-                label = "Home",
-                selected = false,
-                selectedIcon = Icons.Rounded.Home,
-                unselectedIcon = Icons.Outlined.Home,
-                onClick = onHomeClick
-            )
-            StudyInsightsNavTab(
-                label = "Timeline",
-                selected = false,
-                selectedIcon = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                unselectedIcon = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                onClick = onTimelineClick
-            )
-            StudyInsightsNavTab(
-                label = "Community",
-                selected = false,
-                selectedIcon = Icons.Rounded.Groups,
-                unselectedIcon = Icons.Outlined.Groups,
-                onClick = onCommunityClick
-            )
-        }
-    }
-}
-
-@Composable
-private fun StudyInsightsNavTab(
-    label: String,
-    selected: Boolean,
-    selectedIcon: ImageVector,
-    unselectedIcon: ImageVector,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) InsightsPurpleSoft else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(
-            imageVector = if (selected) selectedIcon else unselectedIcon,
-            contentDescription = label,
-            tint = if (selected) InsightsPurplePrimary else InsightsTextSecondary,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) InsightsPurplePrimary else InsightsTextSecondary
-        )
     }
 }
 

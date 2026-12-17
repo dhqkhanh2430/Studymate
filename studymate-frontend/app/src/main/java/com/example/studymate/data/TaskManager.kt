@@ -16,6 +16,32 @@ fun defaultTomorrowDate(): String {
     return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
 }
 
+fun formatDueAtIso(dateStr: String, timeStr: String): String {
+    val cleanDate = dateStr.trim().split(" ", "T").firstOrNull()?.trim() ?: LocalDate.now().toString()
+    val (hour, minute) = parseTimeString(timeStr)
+    val zoneOffset = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now())
+    val offsetFormatted = zoneOffset.id
+    val tzString = if (offsetFormatted == "Z") "+00:00" else if (!offsetFormatted.contains("+") && !offsetFormatted.startsWith("-")) "+$offsetFormatted" else offsetFormatted
+    return String.format(Locale.US, "%sT%02d:%02d:00%s", cleanDate, hour, minute, tzString)
+}
+
+private fun parseTimeString(t: String): Pair<Int, Int> {
+    val clean = t.trim().uppercase(Locale.US)
+    try {
+        val isPm = clean.contains("PM")
+        val isAm = clean.contains("AM")
+        val digits = clean.replace(Regex("[^0-9:]"), "").trim()
+        val parts = digits.split(":")
+        var h = parts.getOrNull(0)?.toIntOrNull() ?: 17
+        val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        if (isPm && h < 12) h += 12
+        if (isAm && h == 12) h = 0
+        return Pair(h.coerceIn(0, 23), m.coerceIn(0, 59))
+    } catch (_: Exception) {
+        return Pair(17, 0)
+    }
+}
+
 class TaskManager(
     private val scope: CoroutineScope,
     private val getAuthToken: () -> String
@@ -75,6 +101,7 @@ class TaskManager(
         }
 
         val cleanDueDate = subjectDueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: subjectDueDate.trim()
+        val formattedDueAt = formatDueAtIso(cleanDueDate, subjectTime)
 
         scope.launch {
             isSubjectTaskLoading = true
@@ -84,6 +111,7 @@ class TaskManager(
                 subjectId = targetSubject.subjectId,
                 title = trimmedTaskName,
                 dueDate = cleanDueDate,
+                dueAt = formattedDueAt,
                 note = subjectNotes.trim().ifBlank { null },
                 priority = subjectPriority.lowercase()
             ).onSuccess {
@@ -150,6 +178,7 @@ class TaskManager(
         }
 
         val cleanDueDate = groupDueDate.trim().split(" ", "T").firstOrNull()?.trim() ?: groupDueDate.trim()
+        val formattedDueAt = formatDueAtIso(cleanDueDate, groupTime)
 
         scope.launch {
             isGroupTaskSubmitting = true
@@ -159,6 +188,7 @@ class TaskManager(
                 groupId = group.groupId,
                 title = cleanTitle,
                 dueDate = cleanDueDate,
+                dueAt = formattedDueAt,
                 note = groupNotes.trim().ifBlank { null },
                 priority = groupPriority.lowercase(),
                 assignedTo = selectedMemberIds.toList(),

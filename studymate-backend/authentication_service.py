@@ -47,6 +47,22 @@ app.include_router(posts_router)
 app.include_router(chatbot_router)
 app.include_router(analytics_router)
 
+import asyncio
+import os
+from routers.reminders import check_and_send_due_reminders
+
+@app.on_event("startup")
+async def start_reminder_background_loop():
+    async def reminder_loop():
+        while True:
+            await asyncio.sleep(30)
+            try:
+                secret = os.getenv("CRON_SECRET")
+                check_and_send_due_reminders(x_cron_secret=secret)
+            except Exception:
+                pass
+    asyncio.create_task(reminder_loop())
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 #Request schemas

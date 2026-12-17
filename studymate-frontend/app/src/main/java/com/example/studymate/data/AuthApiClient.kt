@@ -124,4 +124,29 @@ object AuthApiClient {
                 conn?.disconnect()
             }
         }
+
+    suspend fun logout(token: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
+            try {
+                val url = URL("$BASE_URL/api/auth/logout")
+                conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(Exception("HTTP $code"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                conn?.disconnect()
+            }
+        }
 }
