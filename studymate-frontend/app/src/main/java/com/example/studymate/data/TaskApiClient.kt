@@ -101,6 +101,7 @@ object TaskApiClient {
         subjectId: String,
         title: String,
         dueDate: String,
+        dueAt: String? = null,
         note: String? = null,
         priority: String = "medium"
     ): Result<TaskDto> = withContext(Dispatchers.IO) {
@@ -109,6 +110,7 @@ object TaskApiClient {
             put("subjectId", subjectId)
             put("title", title.trim())
             put("dueDate", cleanDueDate)
+            if (!dueAt.isNullOrBlank()) put("dueAt", dueAt.trim())
             if (!note.isNullOrBlank()) put("note", note.trim())
             put("priority", priority.lowercase())
         }

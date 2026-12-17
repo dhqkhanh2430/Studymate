@@ -16,6 +16,7 @@ from database import (
     subjects_col,
     users_col,
 )
+from routers.tasks import resolve_due_at
 
 router = APIRouter(prefix="/api/groups", tags=["Groups"])
 
@@ -35,6 +36,7 @@ class GroupJoinRequest(BaseModel):
 class GroupTaskCreateRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=150)
     dueDate: Optional[str] = None
+    dueAt: Optional[str] = None
     note: Optional[str] = Field(default=None, max_length=500)
     priority: str = "medium"
     assignedTo: list[str] = Field(default_factory=list)
@@ -43,6 +45,7 @@ class GroupTaskCreateRequest(BaseModel):
 class GroupTaskUpdateRequest(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=150)
     dueDate: Optional[str] = None
+    dueAt: Optional[str] = None
     note: Optional[str] = Field(default=None, max_length=500)
     priority: Optional[str] = None
     assignedTo: Optional[list[str]] = None
@@ -132,6 +135,7 @@ def serialize_group_task(doc: dict, user_map: Optional[dict] = None) -> dict:
         "groupId": doc["groupId"],
         "title": doc["title"],
         "dueDate": doc["dueDate"],
+        "dueAt": doc.get("dueAt"),
         "note": doc.get("note"),
         "priority": doc.get("priority", "medium"),
         "createdBy": doc["createdBy"],
@@ -314,6 +318,7 @@ def create_group_task(
 
     due_date_str = payload.dueDate or datetime.now(timezone.utc).date().isoformat()
     validate_iso_date(due_date_str)
+    due_at_utc = resolve_due_at(due_date_str, payload.dueAt)
     clean_priority = normalize_priority(payload.priority)
 
     user_map = get_group_user_map(group_id)
@@ -325,6 +330,7 @@ def create_group_task(
         "groupId": group_id,
         "title": clean_title,
         "dueDate": due_date_str,
+        "dueAt": due_at_utc,
         "note": payload.note.strip() if payload.note else None,
         "priority": clean_priority,
         "createdBy": user_id,

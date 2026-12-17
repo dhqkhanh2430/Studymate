@@ -190,6 +190,7 @@ object GroupApiClient {
         groupId: String,
         title: String,
         dueDate: String,
+        dueAt: String? = null,
         note: String? = null,
         priority: String = "medium",
         assignedTo: List<String> = emptyList()
@@ -198,6 +199,7 @@ object GroupApiClient {
         val payload = JSONObject().apply {
             put("title", title.trim())
             put("dueDate", cleanDueDate)
+            if (!dueAt.isNullOrBlank()) put("dueAt", dueAt.trim())
             if (!note.isNullOrBlank()) put("note", note.trim())
             put("priority", priority.lowercase())
             put("assignedTo", JSONArray(assignedTo))

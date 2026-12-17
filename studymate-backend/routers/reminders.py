@@ -17,7 +17,7 @@ from firebase_service import send_push_to_user
 
 router = APIRouter(prefix="/api/reminders", tags=["Reminders"])
 
-DEFAULT_OFFSETS = [10080, 4320, 1440, 60]
+DEFAULT_OFFSETS = [10080, 4320, 1440, 60, 5, 1]
 
 
 class FCMTokenRequest(BaseModel):
@@ -29,8 +29,10 @@ def _format_offset_label(minutes: int) -> str:
     if minutes >= 1440:
         days = minutes // 1440
         return f"{days} day{'s' if days > 1 else ''}"
-    hours = max(1, minutes // 60)
-    return f"{hours} hour{'s' if hours > 1 else ''}"
+    if minutes >= 60:
+        hours = minutes // 60
+        return f"{hours} hour{'s' if hours > 1 else ''}"
+    return f"{minutes} minute{'s' if minutes > 1 else ''}"
 
 
 def cancel_task_reminders(task_id: str, user_id: str) -> None:
@@ -69,6 +71,20 @@ def sync_task_reminders(user_id: str, task_id: str, title: str, due_at_iso: str)
 
     if new_docs:
         reminders_col.insert_many(new_docs)
+    elif due_dt > now_utc:
+        # If task is due in the future but no offset matched (e.g. task due in 2-3 minutes), schedule a due-time reminder
+        due_doc = {
+            "reminderId": str(uuid.uuid4()),
+            "taskId": task_id,
+            "userId": user_id,
+            "taskTitle": title,
+            "offsetMinutes": 0,
+            "offsetLabel": "due time",
+            "scheduledAt": due_dt.isoformat(),
+            "status": "PENDING",
+            "createdAt": now_utc.isoformat(),
+        }
+        reminders_col.insert_one(due_doc)
 
 
 @router.post("/fcm-token", status_code=status.HTTP_200_OK)

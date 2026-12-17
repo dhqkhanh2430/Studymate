@@ -146,7 +146,7 @@ private fun StudyMateAuthFlow(
             AuthApiClient.validateSession(token)
                 .onSuccess {
                     // Sync FCM token
-                    (context as? Activity)?.let { activity ->
+                    (context as? android.app.Activity)?.let { activity ->
                         FcmHelper.syncToken(activity, token)
                     }
                 }
@@ -179,6 +179,11 @@ private fun StudyMateAuthFlow(
                                 .onSuccess { prettyJson ->
                                     jsonResponseText = prettyJson
                                     savedSession = AuthSessionStore.saveFromJson(context, prettyJson)
+                                    savedSession?.token?.let { token ->
+                                        (context as? Activity)?.let { activity ->
+                                            FcmHelper.syncToken(activity, token)
+                                        }
+                                    }
                                     route = AppRoute.DASHBOARD
                                 }
                                 .onFailure { err ->
@@ -230,6 +235,11 @@ private fun StudyMateAuthFlow(
                                 .onSuccess { prettyJson ->
                                     jsonResponseText = prettyJson
                                     savedSession = AuthSessionStore.saveFromJson(context, prettyJson)
+                                    savedSession?.token?.let { token ->
+                                        (context as? Activity)?.let { activity ->
+                                            FcmHelper.syncToken(activity, token)
+                                        }
+                                    }
                                     route = AppRoute.DASHBOARD
                                 }
                                 .onFailure { err -> apiErrorText = err.message ?: "Register failed" }
@@ -289,6 +299,19 @@ private fun StudyMateAuthFlow(
                     onDarkModeChanged = onDarkModeChanged,
                     onBackClick = { route = AppRoute.DASHBOARD },
                     onTaskRemindersClick = { route = AppRoute.REMINDER_SETTINGS },
+                    onSignOut = {
+                        scope.launch {
+                            val token = savedSession?.token.orEmpty()
+                            if (token.isNotBlank()) {
+                                try {
+                                    AuthApiClient.logout(token)
+                                } catch (_: Exception) {}
+                            }
+                            AuthSessionStore.clear(context)
+                            savedSession = null
+                            route = AppRoute.SIGN_IN
+                        }
+                    },
                     onAddSubjectClick = {
                         settingsManager.statusMessage = null
                         settingsManager.showCreateDialog = true
