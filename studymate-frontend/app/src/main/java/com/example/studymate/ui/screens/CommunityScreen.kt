@@ -1781,6 +1781,10 @@ private fun CommunityFeedPostCard(
                     CommentThreadBlock(
                         rootComment = rootItem,
                         replies = threadReplies,
+                        textPrimary = textPrimary,
+                        textSecondary = textSecondary,
+                        cardWhite = cardWhite,
+                        cardBorder = cardBorder,
                         onReplyToRoot = {
                             onSelectReplyTarget(
                                 ReplyTargetState(
@@ -1890,6 +1894,10 @@ private fun CommunityFeedPostCard(
 private fun CommentThreadBlock(
     rootComment: PostCommentDto,
     replies: List<PostCommentDto>,
+    textPrimary: Color = MaterialTheme.colorScheme.onBackground,
+    textSecondary: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    cardWhite: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
     onReplyToRoot: () -> Unit,
     onReplyToChild: (PostCommentDto) -> Unit
 ) {
@@ -1920,19 +1928,19 @@ private fun CommentThreadBlock(
                         text = rootComment.authorName,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = CommunityTextPrimary
+                        color = textPrimary
                     )
                     Text(
                         text = "· ${formatRelativeTime(rootComment.createdAt)}",
                         fontSize = 11.sp,
-                        color = CommunityTextSecondary
+                        color = textSecondary
                     )
                 }
                 Text(
                     text = rootComment.content,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    color = Color(0xFF332C3D)
+                    color = textPrimary
                 )
                 Text(
                     text = "Reply",
@@ -1965,8 +1973,8 @@ private fun CommentThreadBlock(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFFAF7FF),
-                    border = BorderStroke(1.dp, Color(0xFFEDE4FA))
+                    color = cardWhite,
+                    border = BorderStroke(1.dp, cardBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -1998,12 +2006,12 @@ private fun CommentThreadBlock(
                                             text = reply.authorName,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = CommunityTextPrimary
+                                            color = textPrimary
                                         )
                                         Text(
                                             text = "· ${formatRelativeTime(reply.createdAt)}",
                                             fontSize = 11.sp,
-                                            color = CommunityTextSecondary
+                                            color = textSecondary
                                         )
                                     }
 
@@ -2027,7 +2035,7 @@ private fun CommentThreadBlock(
                                         text = formattedReplyText,
                                         fontSize = 13.sp,
                                         lineHeight = 18.sp,
-                                        color = Color(0xFF332C3D)
+                                        color = textPrimary
                                     )
 
                                     Text(
