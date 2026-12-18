@@ -33,12 +33,13 @@ object AuthSessionStore {
     private const val KEY_LONGEST_STREAK = "longest_streak"
     private const val KEY_LAST_LOGIN_DATE = "last_login_date"
 
-    fun saveFromJson(context: Context, jsonString: String): PersistedSession? {
+    fun parseSessionFromJson(jsonString: String): PersistedSession? {
         return try {
             val root = JSONObject(jsonString)
             val sessionObj = root.optJSONObject("session")
             val token = sessionObj?.optString("token")
                 ?: root.optString("token", root.optString("accessToken", ""))
+            if (token.isBlank()) return null
 
             val userObj = root.optJSONObject("user")
             val user = if (userObj != null) {
@@ -59,19 +60,28 @@ object AuthSessionStore {
                 )
             } else null
 
+            PersistedSession(token = token, user = user, streak = streak)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun saveFromJson(context: Context, jsonString: String): PersistedSession? {
+        return try {
+            val session = parseSessionFromJson(jsonString) ?: return null
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit()
-                .putString(KEY_TOKEN, token)
-                .putString(KEY_USER_ID, user?.userId.orEmpty())
-                .putString(KEY_EMAIL, user?.email.orEmpty())
-                .putString(KEY_USERNAME, user?.username.orEmpty())
-                .putString(KEY_FULL_NAME, user?.fullName.orEmpty())
-                .putInt(KEY_CURRENT_STREAK, streak?.currentStreak ?: 1)
-                .putInt(KEY_LONGEST_STREAK, streak?.longestStreak ?: 1)
-                .putString(KEY_LAST_LOGIN_DATE, streak?.lastLoginDate.orEmpty())
+                .putString(KEY_TOKEN, session.token)
+                .putString(KEY_USER_ID, session.user?.userId.orEmpty())
+                .putString(KEY_EMAIL, session.user?.email.orEmpty())
+                .putString(KEY_USERNAME, session.user?.username.orEmpty())
+                .putString(KEY_FULL_NAME, session.user?.fullName.orEmpty())
+                .putInt(KEY_CURRENT_STREAK, session.streak?.currentStreak ?: 1)
+                .putInt(KEY_LONGEST_STREAK, session.streak?.longestStreak ?: 1)
+                .putString(KEY_LAST_LOGIN_DATE, session.streak?.lastLoginDate.orEmpty())
                 .apply()
 
-            PersistedSession(token = token, user = user, streak = streak)
+            session
         } catch (_: Exception) {
             null
         }
