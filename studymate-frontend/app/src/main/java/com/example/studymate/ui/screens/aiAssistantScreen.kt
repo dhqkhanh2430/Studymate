@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,8 +13,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,12 +65,13 @@ fun AssistantScreen(
     val scope = rememberCoroutineScope()
     var promptText by remember { mutableStateOf("") }
     var messagesList by remember { mutableStateOf<List<ChatMessageDto>>(emptyList()) }
+
     var isLoadingHistory by remember { mutableStateOf(false) }
     var isSendingMessage by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
-    fun loadHistory() {
+    fun loadLatestHistory() {
         if (authToken.isBlank()) return
         scope.launch {
             isLoadingHistory = true
@@ -83,7 +85,7 @@ fun AssistantScreen(
     }
 
     LaunchedEffect(authToken) {
-        loadHistory()
+        loadLatestHistory()
     }
 
     fun handleSendMessage(textToSend: String) {
@@ -128,18 +130,6 @@ fun AssistantScreen(
         }
     }
 
-    fun handleClearChat() {
-        if (authToken.isBlank()) {
-            messagesList = emptyList()
-            return
-        }
-        scope.launch {
-            ChatApiClient.clearHistory(authToken).onSuccess {
-                messagesList = emptyList()
-            }
-        }
-    }
-
     val suggestions = listOf(
         AssistantSuggestion("Explain a concept", "Break down a difficult topic", Icons.Outlined.Lightbulb),
         AssistantSuggestion("Create a study plan", "Plan tasks for upcoming deadlines", Icons.Outlined.HelpOutline),
@@ -168,7 +158,7 @@ fun AssistantScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(4.dp, RoundedCornerShape(24.dp), spotColor = PurplePrimary.copy(alpha = 0.08f))
+                        .shadow(4.dp, RoundedCornerShape(24.dp), spotColor = purplePrimary.copy(alpha = 0.08f))
                         .clip(RoundedCornerShape(24.dp))
                         .background(cardSurface)
                         .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
@@ -304,19 +294,26 @@ fun AssistantScreen(
                     color = textPrimary
                 )
 
+                // Button: New Conversation (+)
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(cardSurface)
-                        .border(1.dp, cardBorder, CircleShape)
+                        .background(purplePrimary)
                         .clickable {
+                            messagesList = emptyList()
+                            promptText = ""
+                            errorMessage = null
                             onNewChatClick()
-                            handleClearChat()
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.DeleteSweep, contentDescription = "Clear Chat", tint = textPrimary, modifier = Modifier.size(20.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "New Conversation",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
 
@@ -541,7 +538,7 @@ fun SuggestionCard(
                     modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
                     text = item.title,
@@ -549,7 +546,6 @@ fun SuggestionCard(
                     fontWeight = FontWeight.Bold,
                     color = textPrimary
                 )
-                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.subtitle,
                     fontSize = 12.sp,
@@ -557,18 +553,11 @@ fun SuggestionCard(
                 )
             }
         }
-
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
             contentDescription = null,
-            tint = textSecondary,
-            modifier = Modifier.size(20.dp)
+            tint = purplePrimary,
+            modifier = Modifier.size(18.dp)
         )
     }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun AssistantScreenPreview() {
-    AssistantScreen()
 }
