@@ -38,7 +38,7 @@ data class TaskAnalyticsResponseDto(
 )
 
 object AnalyticsApiClient {
-    private const val BASE_URL = "https://studymate-jwx2.onrender.com"
+    private val BASE_URL = ApiConfig.BASE_URL
 
     suspend fun getTaskAnalytics(
         token: String,

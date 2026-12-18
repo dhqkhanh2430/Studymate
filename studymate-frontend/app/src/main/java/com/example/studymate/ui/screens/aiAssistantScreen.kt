@@ -53,13 +53,13 @@ fun AssistantScreen(
         onBackClick()
     }
 
-    val bgContainer = Color(0xFF110722)
-    val cardSurface = Color(0xFF1E1238)
-    val cardBorder = Color(0xFF382361)
-    val textPrimary = Color(0xFFFFFFFF)
-    val textSecondary = Color(0xFFCFBFFA)
-    val purpleLightBg = Color(0xFF2E1A52)
-    val purplePrimary = PurplePrimary
+    val bgContainer = MaterialTheme.colorScheme.background
+    val cardSurface = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val purpleLightBg = MaterialTheme.colorScheme.primaryContainer
+    val purplePrimary = MaterialTheme.colorScheme.primary
 
     val scope = rememberCoroutineScope()
     var promptText by remember { mutableStateOf("") }
@@ -451,11 +451,11 @@ fun AssistantScreen(
 @Composable
 fun ChatMessageBubble(
     message: ChatMessageDto,
-    cardSurface: Color = Color(0xFF1E1238),
-    cardBorder: Color = Color(0xFF382361),
-    textPrimary: Color = Color(0xFFFFFFFF),
-    purpleLightBg: Color = Color(0xFF2E1A52),
-    purplePrimary: Color = PurplePrimary
+    cardSurface: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
+    textPrimary: Color = MaterialTheme.colorScheme.onBackground,
+    purpleLightBg: Color = MaterialTheme.colorScheme.primaryContainer,
+    purplePrimary: Color = MaterialTheme.colorScheme.primary
 ) {
     val isUser = message.role.equals("user", ignoreCase = true)
 
@@ -507,12 +507,12 @@ fun ChatMessageBubble(
 @Composable
 fun SuggestionCard(
     item: AssistantSuggestion,
-    cardSurface: Color = Color(0xFF1E1238),
-    cardBorder: Color = Color(0xFF382361),
-    textPrimary: Color = Color(0xFFFFFFFF),
-    textSecondary: Color = Color(0xFFCFBFFA),
-    purpleLightBg: Color = Color(0xFF2E1A52),
-    purplePrimary: Color = PurplePrimary,
+    cardSurface: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
+    textPrimary: Color = MaterialTheme.colorScheme.onBackground,
+    textSecondary: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    purpleLightBg: Color = MaterialTheme.colorScheme.primaryContainer,
+    purplePrimary: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit
 ) {
     Row(

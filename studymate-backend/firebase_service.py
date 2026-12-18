@@ -9,15 +9,21 @@ from database import fcm_tokens_col
 
 
 def init_firebase():
-    #Initializes Firebase Admin SDK once, supporting Render env var or local JSON file.
     if firebase_admin._apps:
         return
 
     cred_json = os.getenv("FIREBASE_CREDENTIALS_JSON")
+    key_same_dir = os.path.join(os.path.dirname(__file__), "firebase-key.json")
+    key_parent_dir = os.path.join(os.path.dirname(__file__), "..", "firebase-key.json")
+
     if cred_json:
         cred = credentials.Certificate(json.loads(cred_json))
     elif os.path.exists("firebase-key.json"):
         cred = credentials.Certificate("firebase-key.json")
+    elif os.path.exists(key_same_dir):
+        cred = credentials.Certificate(key_same_dir)
+    elif os.path.exists(key_parent_dir):
+        cred = credentials.Certificate(key_parent_dir)
     else:
         print("WARNING: Firebase credentials not found. Push notifications are disabled.")
         return

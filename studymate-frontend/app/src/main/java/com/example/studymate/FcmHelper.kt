@@ -1,4 +1,3 @@
-// Set package name
 package com.example.studymate
 
 import android.Manifest
@@ -8,6 +7,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.example.studymate.data.ApiConfig
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,8 +17,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object FcmHelper {
-    // Set backend URL
-    private const val BASE_URL = "https://studymate-jwx2.onrender.com"
+    private val BASE_URL = ApiConfig.BASE_URL
 
     fun syncToken(activity: Activity, accessToken: String?) {
         if (accessToken.isNullOrBlank()) {

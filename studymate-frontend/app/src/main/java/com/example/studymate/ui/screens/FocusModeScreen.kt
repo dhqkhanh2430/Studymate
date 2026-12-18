@@ -659,14 +659,13 @@ fun FocusSessionScreen(
         else manager.getSummaryForSubject(activeSubjectId, activeSubjectName)
     }
 
-    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
-    val focusBgTop = if (isDark) Color(0xFF110722) else FocusBgGradientTop
-    val focusBgBottom = if (isDark) Color(0xFF1C0A38) else FocusBgGradientBottom
-    val focusTextPrimary = if (isDark) Color(0xFFFFFFFF) else FocusTextPrimary
-    val focusTextSecondary = if (isDark) Color(0xFFCFBFFA) else FocusTextSecondary
-    val focusCardWhite = if (isDark) Color(0xFF1E1238) else FocusCardWhite
-    val focusSubtleBorder = if (isDark) Color(0xFF382361) else FocusSubtleBorder
-    val focusSoftBg = if (isDark) Color(0xFF2E1A52) else FocusPurpleSoftBg
+    val focusBgTop = MaterialTheme.colorScheme.background
+    val focusBgBottom = MaterialTheme.colorScheme.background
+    val focusTextPrimary = MaterialTheme.colorScheme.onBackground
+    val focusTextSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val focusCardWhite = MaterialTheme.colorScheme.surface
+    val focusSubtleBorder = MaterialTheme.colorScheme.outline
+    val focusSoftBg = MaterialTheme.colorScheme.surfaceVariant
 
     Scaffold(
         containerColor = Color.Transparent
