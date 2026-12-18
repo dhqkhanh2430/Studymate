@@ -1,6 +1,7 @@
 package com.example.studymate.ui.screens
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -21,8 +22,13 @@ import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -50,8 +56,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.SubjectApiClient
+import com.example.studymate.data.SubjectDto
 import com.example.studymate.data.TaskApiClient
 import com.example.studymate.data.TaskDto
+import com.example.studymate.data.formatDueAtIso
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -120,85 +129,43 @@ fun parseTaskDueDate(dueDateStr: String?): ParsedTaskDate {
         val datePart = try { LocalDate.of(year, month, day) } catch (_: Exception) { null }
 
         val hourStr = matchYmd.groupValues[4]
-        val minStr = matchYmd.groupValues[5].ifEmpty { "00" }
-        val amPmOrH = matchYmd.groupValues[6]
+        val minStr = matchYmd.groupValues[5]
+        val amPmStr = matchYmd.groupValues[6]
 
-        val timeLabel = if (hourStr.isNotEmpty()) {
-            val hourInt = hourStr.toIntOrNull() ?: 0
-            val formattedHour = String.format(Locale.getDefault(), "%02d", hourInt)
-            if (amPmOrH.equals("h", ignoreCase = true)) {
-                "$formattedHour:$minStr"
-            } else if (amPmOrH.isNotEmpty()) {
-                "$formattedHour:$minStr ${amPmOrH.uppercase(Locale.getDefault())}"
-            } else {
-                "$formattedHour:$minStr"
-            }
+        val timeLabel = if (!hourStr.isNullOrBlank()) {
+            var h = hourStr.toIntOrNull() ?: 0
+            val m = minStr.toIntOrNull() ?: 0
+            if (amPmStr.equals("PM", ignoreCase = true) && h < 12) h += 12
+            if (amPmStr.equals("AM", ignoreCase = true) && h == 12) h = 0
+            String.format(Locale.US, "%02d:%02d", h, m)
         } else {
             "All day"
         }
         return ParsedTaskDate(datePart, timeLabel)
     }
 
-    val dmyPattern = Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM|am|pm|h)?)?""")
-    val matchDmy = dmyPattern.find(raw)
-    if (matchDmy != null) {
-        val day = matchDmy.groupValues[1].toIntOrNull() ?: 1
-        val month = matchDmy.groupValues[2].toIntOrNull() ?: 1
-        val year = matchDmy.groupValues[3].toIntOrNull() ?: 2026
-        val datePart = try { LocalDate.of(year, month, day) } catch (_: Exception) { null }
-
-        val hourStr = matchDmy.groupValues[4]
-        val minStr = matchDmy.groupValues[5].ifEmpty { "00" }
-        val amPmOrH = matchDmy.groupValues[6]
-
-        val timeLabel = if (hourStr.isNotEmpty()) {
-            val hourInt = hourStr.toIntOrNull() ?: 0
-            val formattedHour = String.format(Locale.getDefault(), "%02d", hourInt)
-            if (amPmOrH.equals("h", ignoreCase = true)) {
-                "$formattedHour:$minStr"
-            } else if (amPmOrH.isNotEmpty()) {
-                "$formattedHour:$minStr ${amPmOrH.uppercase(Locale.getDefault())}"
-            } else {
-                "$formattedHour:$minStr"
-            }
-        } else {
-            "All day"
-        }
-        return ParsedTaskDate(datePart, timeLabel)
-    }
-
-    val parsedIso = try { LocalDate.parse(raw.take(10)) } catch (_: Exception) { null }
-    return ParsedTaskDate(parsedIso, "Due")
+    val dateOnly = try { LocalDate.parse(raw) } catch (_: Exception) { null }
+    return ParsedTaskDate(dateOnly, "All day")
 }
 
 fun TaskDto.toTimelineSlot(): TimelineSlotItem {
+    val parsed = parseTaskDueDate(dueDate)
     val parsedColor = try {
         Color(android.graphics.Color.parseColor(colorHex))
     } catch (_: Exception) {
         TimelinePurplePrimary
     }
-    val parsedDate = parseTaskDueDate(dueDate)
-    val subtitleText = buildString {
-        if (!subjectName.isNullOrBlank()) append(subjectName)
-        if (!dueDate.isNullOrBlank()) {
-            if (isNotEmpty()) append(" · ")
-            append("Due: ").append(dueDate)
-        }
-        if (!note.isNullOrBlank()) {
-            if (isNotEmpty()) append(" · ")
-            append(note)
-        }
-    }
+
     return TimelineSlotItem(
         id = taskId.hashCode(),
         taskId = taskId,
-        time = parsedDate.timeLabel,
-        durationLabel = priority.replaceFirstChar { it.uppercase(Locale.getDefault()) },
+        time = parsed.timeLabel,
+        durationLabel = priority.lowercase().replaceFirstChar { it.uppercase() },
         title = title,
-        subtitle = subtitleText.ifBlank { "No notes" },
+        subtitle = note?.takeIf { it.isNotBlank() } ?: "$subjectName · Priority: ${priority.uppercase()}",
         kind = TimelineKind.SUBJECT,
         isCompleted = isCompleted,
-        isHighlighted = priority.equals("high", ignoreCase = true),
+        isHighlighted = !isCompleted && priority.equals("high", ignoreCase = true),
         customColor = parsedColor
     )
 }
@@ -206,12 +173,10 @@ fun TaskDto.toTimelineSlot(): TimelineSlotItem {
 @Composable
 fun TimelineScreen(
     authToken: String = "",
-    onSearchClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {},
-    onAddClick: () -> Unit = {},
     onNavigateHome: () -> Unit = {},
-    onNavigateProgress: () -> Unit = {},
-    onNavigateCommunity: () -> Unit = {}
+    onAddClick: () -> Unit = {},
+    onNavigateCommunity: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
 ) {
     BackHandler {
         onNavigateHome()
@@ -219,8 +184,11 @@ fun TimelineScreen(
 
     val scope = rememberCoroutineScope()
     var fetchedTasks by remember { mutableStateOf<List<TaskDto>>(emptyList()) }
+    var subjectsList by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var editingTask by remember { mutableStateOf<TaskDto?>(null) }
+    var deletingTask by remember { mutableStateOf<TaskDto?>(null) }
 
     fun refreshTasks() {
         if (authToken.isBlank()) return
@@ -233,8 +201,18 @@ fun TimelineScreen(
         }
     }
 
+    fun loadSubjects() {
+        if (authToken.isBlank()) return
+        scope.launch {
+            SubjectApiClient.listSubjects(authToken).onSuccess { list ->
+                subjectsList = list
+            }
+        }
+    }
+
     LaunchedEffect(authToken) {
         refreshTasks()
+        loadSubjects()
     }
 
     val context = LocalContext.current
@@ -266,17 +244,37 @@ fun TimelineScreen(
         }
     }
 
+    var sortByPriority by remember { mutableStateOf(false) }
+
     val monthLabel = remember(selectedDate) {
         selectedDate.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
     }
 
-    val slots = remember(fetchedTasks, selectedDate) {
+    val slots = remember(fetchedTasks, selectedDate, sortByPriority) {
         if (fetchedTasks.isNotEmpty()) {
             val matching = fetchedTasks.filter { task ->
                 val parsed = parseTaskDueDate(task.dueDate)
                 parsed.date == null || parsed.date == selectedDate
             }
-            matching.map { it.toTimelineSlot() }
+            val sorted = if (sortByPriority) {
+                matching.sortedWith(
+                    compareBy<TaskDto> { task ->
+                        if (task.isCompleted) 1 else 0
+                    }.thenBy { task ->
+                        when (task.priority.lowercase()) {
+                            "high" -> 1
+                            "medium" -> 2
+                            "low" -> 3
+                            else -> 2
+                        }
+                    }.thenBy { task ->
+                        task.dueDate
+                    }
+                )
+            } else {
+                matching.sortedBy { if (it.isCompleted) 1 else 0 }
+            }
+            sorted.map { it.toTimelineSlot() }
         } else {
             defaultTimelineSlots
         }
@@ -294,8 +292,6 @@ fun TimelineScreen(
     val cardWhite = MaterialTheme.colorScheme.surface
     val cardBorder = MaterialTheme.colorScheme.outline
     val lineGray = MaterialTheme.colorScheme.surfaceVariant
-    val bgTop = MaterialTheme.colorScheme.background
-    val bgBottom = MaterialTheme.colorScheme.surface
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -318,7 +314,7 @@ fun TimelineScreen(
             HomeBottomBar(
                 selectedTabIndex = 1,
                 onHomeClick = onNavigateHome,
-                onTimelineClick = {},
+                onTimelineClick = { refreshTasks() },
                 onCommunityClick = onNavigateCommunity
             )
         }
@@ -328,7 +324,7 @@ fun TimelineScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(bgTop, bgBottom)
+                        colors = listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
                     )
                 )
                 .padding(innerPadding)
@@ -338,21 +334,19 @@ fun TimelineScreen(
                 contentPadding = PaddingValues(
                     start = 20.dp,
                     end = 20.dp,
-                    top = 12.dp,
-                    bottom = 88.dp
+                    top = 14.dp,
+                    bottom = 24.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Header: STUDYMATE + Timeline + Search + AM Badge
+                // Header: STUDYMATE + Timeline + Profile Avatar
                 item {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding(),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "STUDYMATE",
                                 fontSize = 11.sp,
@@ -362,30 +356,30 @@ fun TimelineScreen(
                             )
                             Text(
                                 text = "Timeline",
-                                fontSize = 30.sp,
+                                fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = textPrimary
                             )
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .clickable(onClick = onSearchClick),
+                                    .clickable { refreshTasks() },
                                 shape = CircleShape,
                                 color = cardWhite,
                                 border = BorderStroke(1.dp, cardBorder)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Search,
-                                        contentDescription = "Search timeline",
-                                        tint = textPrimary,
+                                        imageVector = Icons.Outlined.BarChart,
+                                        contentDescription = "Refresh tasks",
+                                        tint = TimelinePurplePrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -394,7 +388,7 @@ fun TimelineScreen(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(RoundedCornerShape(13.dp))
+                                    .clip(CircleShape)
                                     .background(
                                         brush = Brush.linearGradient(
                                             colors = listOf(TimelinePurplePrimary, TimelinePurpleDark)
@@ -414,7 +408,7 @@ fun TimelineScreen(
                     }
                 }
 
-                // Month Selector + Perfectly Fitted 7-Day Strip
+                // Month Selector + 7-Day Strip
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
@@ -569,7 +563,7 @@ fun TimelineScreen(
                     }
                 }
 
-                // PLAN / SCHEDULE Header + Date + Progress Ring
+                // PLAN / SCHEDULE Header + Date + Sort Pill + Progress Ring
                 item {
                     Row(
                         modifier = Modifier
@@ -578,14 +572,48 @@ fun TimelineScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = if (selectedDate == LocalDate.now()) "TODAY'S PLAN (${slots.size})" else "SCHEDULE (${slots.size})",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp,
-                                color = textSecondary
-                            )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (selectedDate == LocalDate.now()) "TODAY'S PLAN (${slots.size})" else "SCHEDULE (${slots.size})",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    color = textSecondary
+                                )
+
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { sortByPriority = !sortByPriority },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (sortByPriority) TimelinePurplePrimary else cardWhite,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (sortByPriority) TimelinePurplePrimary else cardBorder
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = if (sortByPriority) "Priority" else "Time created",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (sortByPriority) Color.White else textSecondary
+                                        )
+                                    }
+                                }
+                            }
+
                             Text(
                                 text = fullDateTitle,
                                 fontSize = 18.sp,
@@ -659,12 +687,82 @@ fun TimelineScreen(
                                         }
                                     }
                                 }
+                            },
+                            onEditTask = {
+                                val target = fetchedTasks.find { it.taskId == slot.taskId }
+                                if (target != null) {
+                                    editingTask = target
+                                }
+                            },
+                            onDeleteTask = {
+                                val target = fetchedTasks.find { it.taskId == slot.taskId }
+                                if (target != null) {
+                                    deletingTask = target
+                                }
                             }
                         )
                     }
                 }
             }
         }
+    }
+
+    editingTask?.let { task ->
+        EditTaskDialog(
+            task = task,
+            subjects = subjectsList,
+            onDismiss = { editingTask = null },
+            onConfirm = { title, subjectId, dueDate, dueAt, note, priority ->
+                editingTask = null
+                scope.launch {
+                    TaskApiClient.updateTask(
+                        token = authToken,
+                        taskId = task.taskId,
+                        title = title,
+                        subjectId = subjectId,
+                        dueDate = dueDate,
+                        dueAt = dueAt,
+                        note = note,
+                        priority = priority
+                    ).onSuccess {
+                        refreshTasks()
+                    }
+                }
+            }
+        )
+    }
+
+    deletingTask?.let { task ->
+        AlertDialog(
+            onDismissRequest = { deletingTask = null },
+            containerColor = cardWhite,
+            title = {
+                Text(text = "Delete task?", fontWeight = FontWeight.Bold, color = textPrimary)
+            },
+            text = {
+                Text(text = "Are you sure you want to delete '${task.title}'? This action cannot be undone.", color = textSecondary)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val idToDelete = task.taskId
+                        deletingTask = null
+                        scope.launch {
+                            TaskApiClient.deleteTask(authToken, idToDelete).onSuccess {
+                                refreshTasks()
+                            }
+                        }
+                    }
+                ) {
+                    Text("Delete", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingTask = null }) {
+                    Text("Cancel", color = textSecondary)
+                }
+            }
+        )
     }
 }
 
@@ -723,8 +821,12 @@ private fun TimelineRowWithAxis(
     cardWhite: Color,
     cardBorder: Color,
     lineGray: Color,
-    onToggleComplete: () -> Unit
+    onToggleComplete: () -> Unit,
+    onEditTask: () -> Unit,
+    onDeleteTask: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -862,24 +964,225 @@ private fun TimelineRowWithAxis(
                     )
                 }
 
-                if (slot.isCompleted) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = "Completed",
-                        tint = TimelineMintTint,
-                        modifier = Modifier.size(20.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "More options",
-                        tint = textSecondary.copy(alpha = 0.65f),
-                        modifier = Modifier.size(18.dp)
-                    )
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (slot.isCompleted) Icons.Outlined.CheckCircle else Icons.Rounded.MoreVert,
+                            contentDescription = "Task options",
+                            tint = if (slot.isCompleted) TimelineMintTint else textSecondary.copy(alpha = 0.85f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                        modifier = Modifier.background(cardWhite)
+                    ) {
+                        if (slot.taskId.isNotBlank()) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Edit task",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = textPrimary
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Edit,
+                                        contentDescription = null,
+                                        tint = TimelinePurplePrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditTask()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Delete task",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFFDC2626)
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = Color(0xFFDC2626),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onDeleteTask()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun EditTaskDialog(
+    task: TaskDto,
+    subjects: List<SubjectDto>,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, subjectId: String, dueDate: String, dueAt: String, note: String, priority: String) -> Unit
+) {
+    val context = LocalContext.current
+    var title by remember { mutableStateOf(task.title) }
+    var selectedSubjectId by remember { mutableStateOf(task.subjectId) }
+    var dueDate by remember { mutableStateOf(task.dueDate.split(" ", "T").firstOrNull() ?: LocalDate.now().toString()) }
+    var timeStr by remember { mutableStateOf("5:00 PM") }
+    var note by remember { mutableStateOf(task.note.orEmpty()) }
+    var priority by remember { mutableStateOf(task.priority) }
+    var subjectMenuExpanded by remember { mutableStateOf(false) }
+
+    val datePickerDialog = remember(context) {
+        val initialDate = try { LocalDate.parse(dueDate) } catch (_: Exception) { LocalDate.now() }
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                dueDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
+            },
+            initialDate.year,
+            initialDate.monthValue - 1,
+            initialDate.dayOfMonth
+        )
+    }
+
+    val timePickerDialog = remember(context) {
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val amPm = if (hourOfDay >= 12) "PM" else "AM"
+                val h12 = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
+                timeStr = String.format(Locale.US, "%d:%02d %s", h12, minute, amPm)
+            },
+            17, 0, false
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Edit Task", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Task name *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Subject dropdown
+                if (subjects.isNotEmpty()) {
+                    val selSubj = subjects.find { it.subjectId == selectedSubjectId } ?: subjects.first()
+                    Text(text = "Subject", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = selSubj.name,
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { subjectMenuExpanded = true }
+                        )
+                        DropdownMenu(
+                            expanded = subjectMenuExpanded,
+                            onDismissRequest = { subjectMenuExpanded = false }
+                        ) {
+                            subjects.forEach { sub ->
+                                DropdownMenuItem(
+                                    text = { Text(sub.name) },
+                                    onClick = {
+                                        selectedSubjectId = sub.subjectId
+                                        subjectMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Date & Time pickers
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { datePickerDialog.show() },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Outlined.DateRange, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = dueDate, fontSize = 12.sp, maxLines = 1)
+                    }
+
+                    OutlinedButton(
+                        onClick = { timePickerDialog.show() },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = timeStr, fontSize = 12.sp, maxLines = 1)
+                    }
+                }
+
+                // Priority pills
+                Text(text = "Priority", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("low", "medium", "high").forEach { p ->
+                        val isSel = priority.equals(p, ignoreCase = true)
+                        FilterChip(
+                            selected = isSel,
+                            onClick = { priority = p },
+                            label = { Text(p.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }) }
+                        )
+                    }
+                }
+
+                // Notes / Description
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 3
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (title.isNotBlank()) {
+                        val formattedDueAt = formatDueAtIso(dueDate, timeStr)
+                        onConfirm(title.trim(), selectedSubjectId, dueDate, formattedDueAt, note.trim(), priority)
+                    }
+                }
+            ) {
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 private val defaultTimelineSlots = listOf(

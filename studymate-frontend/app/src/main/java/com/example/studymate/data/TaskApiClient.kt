@@ -121,6 +121,33 @@ object TaskApiClient {
             }
     }
 
+    suspend fun updateTask(
+        token: String,
+        taskId: String,
+        title: String? = null,
+        subjectId: String? = null,
+        dueDate: String? = null,
+        dueAt: String? = null,
+        note: String? = null,
+        priority: String? = null,
+        isCompleted: Boolean? = null
+    ): Result<TaskDto> = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            if (title != null) put("title", title.trim())
+            if (subjectId != null) put("subjectId", subjectId)
+            if (dueDate != null) put("dueDate", dueDate.trim())
+            if (!dueAt.isNullOrBlank()) put("dueAt", dueAt.trim())
+            if (note != null) put("note", note.trim())
+            if (priority != null) put("priority", priority.lowercase())
+            if (isCompleted != null) put("isCompleted", isCompleted)
+        }
+        request(method = "PATCH", path = "/api/tasks/$taskId", token = token, body = payload.toString())
+            .mapCatching { raw ->
+                val taskObj = JSONObject(raw).optJSONObject("task") ?: JSONObject(raw)
+                parseTask(taskObj)
+            }
+    }
+
     suspend fun toggleTask(token: String, taskId: String): Result<TaskDto> =
         withContext(Dispatchers.IO) {
             request(method = "PATCH", path = "/api/tasks/$taskId/toggle", token = token, body = null)
