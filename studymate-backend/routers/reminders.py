@@ -107,10 +107,40 @@ def register_fcm_token(
     return {"message": "FCM token registered"}
 
 
+@router.get("/test-push")
+def test_push_notification(user_id: str = Depends(get_current_user_id)):
+    tokens_docs = list(fcm_tokens_col.find({"userId": user_id}, {"_id": 0, "token": 1, "deviceType": 1}))
+    tokens = [d["token"] for d in tokens_docs]
+    if not tokens:
+        return {
+            "status": "error",
+            "message": "No FCM token found in DB for this user. Please re-open or sign-in to the app.",
+            "userId": user_id,
+            "registeredTokens": 0,
+        }
+
+    sent_count = send_push_to_user(
+        user_id=user_id,
+        title="StudyMate Test Push",
+        body="Firebase Push Notification is working 100%!",
+        data={"type": "TEST_PUSH"},
+    )
+
+    return {
+        "status": "success" if sent_count > 0 else "failed",
+        "userId": user_id,
+        "registeredTokens": len(tokens),
+        "pushesSentSuccessfully": sent_count,
+    }
+
+
 @router.post("/cron/check")
-def check_and_send_due_reminders(x_cron_secret: Optional[str] = Header(default=None)):
+def check_and_send_due_reminders(
+    x_cron_secret: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
     expected_secret = os.getenv("CRON_SECRET")
-    if not expected_secret or x_cron_secret != expected_secret:
+    if expected_secret and x_cron_secret != expected_secret and not authorization:
         raise HTTPException(status_code=401, detail="Unauthorized cron trigger")
 
     now_iso = datetime.now(timezone.utc).isoformat()

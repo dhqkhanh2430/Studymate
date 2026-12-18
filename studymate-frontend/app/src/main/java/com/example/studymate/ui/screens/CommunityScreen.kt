@@ -297,6 +297,14 @@ fun CommunityScreen(
         loadFeed()
     }
 
+    val bgTop = MaterialTheme.colorScheme.background
+    val bgBottom = MaterialTheme.colorScheme.background
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardWhite = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
+
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -313,7 +321,7 @@ fun CommunityScreen(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(CommunityBgTop, CommunityBgBottom)
+                        colors = listOf(bgTop, bgBottom)
                     )
                 )
                 .padding(innerPadding)
@@ -345,14 +353,14 @@ fun CommunityScreen(
                                     .clip(CircleShape)
                                     .clickable(onClick = onHomeNavClick),
                                 shape = CircleShape,
-                                color = CommunityCardWhite,
-                                border = BorderStroke(1.dp, CommunityCardBorder)
+                                color = cardWhite,
+                                border = BorderStroke(1.dp, cardBorder)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                         contentDescription = "Exit to Home",
-                                        tint = CommunityTextPrimary,
+                                        tint = textPrimary,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -370,7 +378,7 @@ fun CommunityScreen(
                                     text = "Community",
                                     fontSize = 21.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = CommunityTextPrimary,
+                                    color = textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -392,10 +400,10 @@ fun CommunityScreen(
                                             loadReportsList()
                                         },
                                     shape = CircleShape,
-                                    color = if (pendingReportsCount > 0) Color(0xFFFEF2F2) else CommunityCardWhite,
+                                    color = if (pendingReportsCount > 0) Color(0xFFFEF2F2) else cardWhite,
                                     border = BorderStroke(
                                         width = 1.dp,
-                                        color = if (pendingReportsCount > 0) Color(0xFFFECACA) else CommunityCardBorder
+                                        color = if (pendingReportsCount > 0) Color(0xFFFECACA) else cardBorder
                                     )
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -406,7 +414,7 @@ fun CommunityScreen(
                                                 Icons.Outlined.AdminPanelSettings
                                             },
                                             contentDescription = "Admin Reports",
-                                            tint = if (pendingReportsCount > 0) Color(0xFFDC2626) else CommunityTextPrimary,
+                                            tint = if (pendingReportsCount > 0) Color(0xFFDC2626) else textPrimary,
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
@@ -443,10 +451,10 @@ fun CommunityScreen(
                                             loadNotificationsAndReports(silent = false)
                                         },
                                     shape = CircleShape,
-                                    color = if (unreadNotifCount > 0) CommunityPurpleSoft else CommunityCardWhite,
+                                    color = if (unreadNotifCount > 0) purpleSoft else cardWhite,
                                     border = BorderStroke(
                                         width = 1.dp,
-                                        color = if (unreadNotifCount > 0) Color(0xFFD8B4FE) else CommunityCardBorder
+                                        color = if (unreadNotifCount > 0) Color(0xFFD8B4FE) else cardBorder
                                     )
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -457,7 +465,7 @@ fun CommunityScreen(
                                                 Icons.Outlined.Notifications
                                             },
                                             contentDescription = "Notifications",
-                                            tint = if (unreadNotifCount > 0) CommunityPurplePrimary else CommunityTextPrimary,
+                                            tint = if (unreadNotifCount > 0) CommunityPurplePrimary else textPrimary,
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
@@ -570,8 +578,8 @@ fun CommunityScreen(
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable { subjectMenuExpanded = true },
                                 shape = RoundedCornerShape(14.dp),
-                                color = CommunityCardWhite,
-                                border = BorderStroke(1.dp, CommunityCardBorder)
+                                color = cardWhite,
+                                border = BorderStroke(1.dp, cardBorder)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -582,13 +590,13 @@ fun CommunityScreen(
                                         text = selectedSubject,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = CommunityTextPrimary,
+                                        color = textPrimary,
                                         maxLines = 1
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.KeyboardArrowDown,
                                         contentDescription = null,
-                                        tint = CommunityTextSecondary,
+                                        tint = textSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -597,7 +605,7 @@ fun CommunityScreen(
                             DropdownMenu(
                                 expanded = subjectMenuExpanded,
                                 onDismissRequest = { subjectMenuExpanded = false },
-                                modifier = Modifier.background(CommunityCardWhite)
+                                modifier = Modifier.background(cardWhite)
                             ) {
                                 subjectOptions.forEach { subject ->
                                     DropdownMenuItem(
@@ -606,7 +614,7 @@ fun CommunityScreen(
                                                 text = subject,
                                                 fontSize = 13.sp,
                                                 fontWeight = if (subject == selectedSubject) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (subject == selectedSubject) CommunityPurplePrimary else CommunityTextPrimary
+                                                color = if (subject == selectedSubject) CommunityPurplePrimary else textPrimary
                                             )
                                         },
                                         onClick = {
@@ -623,8 +631,8 @@ fun CommunityScreen(
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable { activeFilterTab = 0 },
                             shape = RoundedCornerShape(14.dp),
-                            color = if (activeFilterTab == 0) CommunityPurplePrimary else CommunityCardWhite,
-                            border = if (activeFilterTab == 0) null else BorderStroke(1.dp, CommunityCardBorder)
+                            color = if (activeFilterTab == 0) CommunityPurplePrimary else cardWhite,
+                            border = if (activeFilterTab == 0) null else BorderStroke(1.dp, cardBorder)
                         ) {
                             Box(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -634,7 +642,7 @@ fun CommunityScreen(
                                     text = "Latest",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (activeFilterTab == 0) Color.White else CommunityTextPrimary
+                                    color = if (activeFilterTab == 0) Color.White else textPrimary
                                 )
                             }
                         }
@@ -644,8 +652,8 @@ fun CommunityScreen(
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable { activeFilterTab = 1 },
                             shape = RoundedCornerShape(14.dp),
-                            color = if (activeFilterTab == 1) CommunityPurplePrimary else CommunityCardWhite,
-                            border = if (activeFilterTab == 1) null else BorderStroke(1.dp, CommunityCardBorder)
+                            color = if (activeFilterTab == 1) CommunityPurplePrimary else cardWhite,
+                            border = if (activeFilterTab == 1) null else BorderStroke(1.dp, cardBorder)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -662,7 +670,7 @@ fun CommunityScreen(
                                     text = "My groups · $myGroupPostsCount",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (activeFilterTab == 1) Color.White else CommunityTextPrimary,
+                                    color = if (activeFilterTab == 1) Color.White else textPrimary,
                                     maxLines = 1
                                 )
                             }
@@ -1381,6 +1389,11 @@ private fun CommunityFeedPostCard(
     isJoiningGroup: Boolean,
     commentDraft: String,
     replyTarget: ReplyTargetState?,
+    cardWhite: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
+    textPrimary: Color = MaterialTheme.colorScheme.onBackground,
+    textSecondary: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    purpleSoft: Color = MaterialTheme.colorScheme.primaryContainer,
     onCommentDraftChange: (String) -> Unit,
     onSelectReplyTarget: (ReplyTargetState?) -> Unit,
     onImageClick: (Int) -> Unit,
@@ -1406,8 +1419,8 @@ private fun CommunityFeedPostCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = CommunityCardWhite,
-        border = BorderStroke(1.dp, CommunityCardBorder)
+        color = cardWhite,
+        border = BorderStroke(1.dp, cardBorder)
     ) {
         Column(
             modifier = Modifier
@@ -1434,7 +1447,7 @@ private fun CommunityFeedPostCard(
                             text = post.authorName,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = CommunityTextPrimary
+                            color = textPrimary
                         )
                         val statusSuffix = when {
                             post.status == "DRAFT" -> "Draft"
@@ -1447,7 +1460,7 @@ private fun CommunityFeedPostCard(
                             color = when {
                                 post.status == "DRAFT" -> Color(0xFFD97706)
                                 post.visibility == "GROUP" -> Color(0xFFD53F8C)
-                                else -> CommunityTextSecondary
+                                else -> textSecondary
                             }
                         )
                     }
@@ -1462,14 +1475,14 @@ private fun CommunityFeedPostCard(
                         Icon(
                             imageVector = Icons.Rounded.MoreHoriz,
                             contentDescription = "Post options",
-                            tint = CommunityTextSecondary
+                            tint = textSecondary
                         )
                     }
 
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
-                        modifier = Modifier.background(CommunityCardWhite)
+                        modifier = Modifier.background(cardWhite)
                     ) {
                         if (post.isOwner) {
                             DropdownMenuItem(
@@ -1477,7 +1490,7 @@ private fun CommunityFeedPostCard(
                                     Text(
                                         text = if (post.status == "DRAFT") "Edit & publish" else "Edit post",
                                         fontSize = 13.sp,
-                                        color = CommunityTextPrimary
+                                        color = textPrimary
                                     )
                                 },
                                 onClick = {
@@ -1535,7 +1548,7 @@ private fun CommunityFeedPostCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = CommunityPurpleSoft
+                    color = purpleSoft
                 ) {
                     Text(
                         text = post.subjectName,
@@ -1593,14 +1606,14 @@ private fun CommunityFeedPostCard(
                 text = post.title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = CommunityTextPrimary
+                color = textPrimary
             )
 
             Text(
                 text = post.content,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = Color(0xFF332C3D)
+                color = textPrimary
             )
 
             if (post.imagesBase64.isNotEmpty()) {

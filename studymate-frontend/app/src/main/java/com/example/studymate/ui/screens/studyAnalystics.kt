@@ -133,15 +133,14 @@ fun StudyInsightsScreen(
     }
 
     val context = LocalContext.current
-    val isDark = remember(context) { ThemeStore.loadDarkMode(context) } || isSystemInDarkTheme()
-    val bgTop = Color(0xFF110722)
-    val bgBottom = Color(0xFF1C0A38)
-    val textPrimary = Color(0xFFFFFFFF)
-    val textSecondary = Color(0xFFCFBFFA)
-    val cardWhite = Color(0xFF1E1238)
-    val cardBorder = Color(0xFF382361)
-    val windowBg = Color(0xFF2B184F)
-    val purpleSoft = Color(0xFF2E1A52)
+    val bgTop = MaterialTheme.colorScheme.background
+    val bgBottom = MaterialTheme.colorScheme.background
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardWhite = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val windowBg = MaterialTheme.colorScheme.primaryContainer
+    val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
 
     val datePickerDialog = remember(context, referenceDate) {
         DatePickerDialog(

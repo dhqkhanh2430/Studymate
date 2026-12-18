@@ -52,7 +52,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.studymate.MainActivity
-
+import com.example.studymate.R
 private val NotiPurpleStart = Color(0xFF9C00FF)
 private val NotiPurpleEnd = Color(0xFF7200D6)
 private val NotiCardBg = Color(0xFFF7F5FC)
@@ -261,23 +261,24 @@ fun NotificationDemoScreen(
 }
 
 object StudyMateNotifier {
-    private const val CHANNEL_ID = "studymate_deadlines_channel"
+    private const val CHANNEL_ID = "studymate_reminders"
 
     private fun ensureChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "StudyMate Reminders",
+            "StudyMate Task Reminders",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Deadline and study session alerts"
+            enableVibration(true)
         }
         manager.createNotificationChannel(channel)
     }
 
     fun sendDeadlineNotification(
         context: Context,
-        notificationId: Int,
+        notificationId: Int = System.currentTimeMillis().toInt(),
         title: String,
         subtitle: String
     ) {
@@ -301,10 +302,17 @@ object StudyMateNotifier {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val cleanTitle = if (title.startsWith("Upcoming:")) title.replace("Upcoming:", "Reminder:").trim() else title
+
+        val customView = android.widget.RemoteViews(context.packageName, R.layout.notification_custom_banner).apply {
+            setTextViewText(R.id.noti_title, cleanTitle)
+            setTextViewText(R.id.noti_subtitle, subtitle)
+        }
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(subtitle)
+            .setSmallIcon(R.drawable.ic_notification_star)
+            .setCustomContentView(customView)
+            .setCustomBigContentView(customView)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
