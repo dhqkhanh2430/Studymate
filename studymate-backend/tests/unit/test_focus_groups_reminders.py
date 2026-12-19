@@ -1,0 +1,115 @@
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from routers import focus as focus_router
+from routers import groups as groups_router
+from routers import reminders as reminders_router
+
+
+class TestFocusRouter:
+    def test_save_focus_session_normal(self, client):
+        with (
+            patch.object(focus_router, "focus_sessions_col") as f_col,
+            patch.object(focus_router, "subjects_col") as s_col,
+        ):
+            s_col.find_one.return_value = {"name": "Linear Algebra"}
+            resp = client.post(
+                "/api/focus/sessions",
+                json={
+                    "targetType": "subject",
+                    "targetId": "s1",
+                    "targetTitle": "Linear Algebra",
+                    "plannedMinutes": 25,
+                    "actualSeconds": 1500,
+                    "backgroundSound": "Rain",
+                },
+            )
+        assert resp.status_code == 201
+        assert resp.json()["session"]["actualSeconds"] == 1500
+        f_col.insert_one.assert_called_once()
+
+    def test_save_focus_session_bva_invalid_minutes_422(self, client):
+        resp = client.post(
+            "/api/focus/sessions",
+            json={"targetTitle": "Study", "plannedMinutes": 181, "actualSeconds": 60},
+        )
+        assert resp.status_code == 422
+
+    def test_save_focus_session_invalid_target_type_400(self, client):
+        resp = client.post(
+            "/api/focus/sessions",
+            json={"targetType": "invalid", "targetTitle": "Study", "plannedMinutes": 25, "actualSeconds": 60},
+        )
+        assert resp.status_code == 400
+
+
+class TestGroupsRouter:
+    def test_join_group_invalid_code_404(self, client):
+        with patch.object(groups_router, "groups_col") as g_col:
+            g_col.find_one.return_value = None
+            resp = client.post("/api/groups/join", json={"inviteCode": "BAD123"})
+        assert resp.status_code == 404
+
+    def test_join_group_already_member_409(self, client):
+        with (
+            patch.object(groups_router, "groups_col") as g_col,
+            patch.object(groups_router, "group_members_col") as m_col,
+        ):
+            g_col.find_one.return_value = {"groupId": "g1", "inviteCode": "ABC123"}
+            m_col.find_one.return_value = {"groupId": "g1", "userId": "user-123"}
+            resp = client.post("/api/groups/join", json={"inviteCode": "abc123"})
+        assert resp.status_code == 409
+
+    def test_create_group_task_invalid_priority_400(self, client):
+        with patch.object(groups_router, "group_members_col") as m_col:
+            m_col.find_one.return_value = {"groupId": "g1", "userId": "user-123", "role": "LEADER"}
+            resp = client.post(
+                "/api/groups/g1/tasks",
+                json={"title": "Slide", "priority": "urgent"},
+            )
+        assert resp.status_code == 400
+
+
+class TestRemindersRouter:
+    def test_format_offset_label_bva(self):
+        assert reminders_router._format_offset_label(1) == "1 minute"
+        assert reminders_router._format_offset_label(60) == "1 hour"
+        assert reminders_router._format_offset_label(1440) == "1 day"
+        assert reminders_router._format_offset_label(2880) == "2 days"
+
+    def test_cron_check_unauthorized_when_secret_mismatch(self, client):
+        with patch.dict("os.environ", {"CRON_SECRET": "top-secret"}):
+            resp = client.post("/api/reminders/cron/check", headers={"x-cron-secret": "wrong"})
+        assert resp.status_code == 401
+
+    def test_cron_check_processes_due_reminder(self, client):
+        with (
+            patch.dict("os.environ", {"CRON_SECRET": "top-secret"}),
+            patch.object(reminders_router, "reminders_col") as r_col,
+            patch.object(reminders_router, "notifications_col") as n_col,
+            patch.object(reminders_router, "send_push_to_user", return_value=1),
+        ):
+            r_col.find.return_value = [
+                {
+                    "reminderId": "r1",
+                    "userId": "user-123",
+                    "taskId": "t1",
+                    "taskTitle": "Essay",
+                    "offsetLabel": "1 hour",
+                }
+            ]
+            resp = client.post("/api/reminders/cron/check", headers={"x-cron-secret": "top-secret"})
+        assert resp.status_code == 200
+        assert resp.json()["remindersProcessed"] == 1
+        assert resp.json()["pushesSent"] == 1
+        n_col.insert_one.assert_called_once()
+
+    def test_sync_task_reminders_short_deadline_fallback(self):
+        due_iso = (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat()
+        with (
+            patch.object(reminders_router, "reminders_col") as r_col,
+            patch.object(reminders_router, "prefs_col") as p_col,
+        ):
+            p_col.find_one.return_value = {"defaultOffsetsMinutes": [60, 1440]}
+            reminders_router.sync_task_reminders("u1", "t1", "Quick Task", due_iso)
+        r_col.insert_one.assert_called_once()
