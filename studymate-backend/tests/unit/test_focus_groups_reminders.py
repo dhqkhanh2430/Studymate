@@ -113,3 +113,121 @@ class TestRemindersRouter:
             p_col.find_one.return_value = {"defaultOffsetsMinutes": [60, 1440]}
             reminders_router.sync_task_reminders("u1", "t1", "Quick Task", due_iso)
         r_col.insert_one.assert_called_once()
+
+
+class TestFocusRouterExtended:
+    def test_save_focus_session_blank_title_400(self, client):
+        resp = client.post(
+            "/api/focus/sessions",
+            json={"targetType": "general", "targetTitle": "   ", "plannedMinutes": 25, "actualSeconds": 60},
+        )
+        assert resp.status_code == 400
+
+    def test_save_focus_session_task_and_group_task_resolution(self, client):
+        with (
+            patch.object(focus_router, "focus_sessions_col"),
+            patch.object(focus_router, "tasks_col") as t_col,
+            patch.object(focus_router, "group_tasks_col") as gt_col,
+            patch.object(focus_router, "groups_col") as g_col,
+            patch.object(focus_router, "subjects_col") as s_col,
+        ):
+            # Task found in personal tasks_col, unknown status normalizes to COMPLETED
+            t_col.find_one.return_value = {"subjectId": "s1", "subjectName": "Algorithms"}
+            resp1 = client.post(
+                "/api/focus/sessions",
+                json={
+                    "targetType": "task",
+                    "targetId": "t1",
+                    "targetTitle": "Solve DP",
+                    "plannedMinutes": 25,
+                    "actualSeconds": 1200,
+                    "status": "weird_status",
+                },
+            )
+            assert resp1.status_code == 201
+            assert resp1.json()["session"]["subjectName"] == "Algorithms"
+            assert resp1.json()["session"]["status"] == "COMPLETED"
+
+            # Task not in tasks_col -> falls back to group_tasks_col -> groups_col -> subjects_col
+            t_col.find_one.return_value = None
+            gt_col.find_one.return_value = {"groupTaskId": "gt1", "groupId": "g1"}
+            g_col.find_one.return_value = {"groupId": "g1", "subjectId": "s2", "subjectName": None}
+            s_col.find_one.return_value = {"name": "Databases"}
+            resp2 = client.post(
+                "/api/focus/sessions",
+                json={
+                    "targetType": "task",
+                    "targetId": "gt1",
+                    "targetTitle": "ER Diagram",
+                    "plannedMinutes": 30,
+                    "actualSeconds": 1800,
+                    "status": "STOPPED_EARLY",
+                },
+            )
+            assert resp2.status_code == 201
+            assert resp2.json()["session"]["subjectId"] == "s2"
+            assert resp2.json()["session"]["subjectName"] == "Databases"
+            assert resp2.json()["session"]["status"] == "STOPPED_EARLY"
+
+    def test_list_focus_sessions_aggregation_and_backfill(self, client):
+        from unittest.mock import MagicMock
+
+        docs = [
+            {
+                "sessionId": "f1",
+                "targetType": "task",
+                "targetId": "t1",
+                "targetTitle": "HW 1",
+                "subjectId": None,
+                "subjectName": None,
+                "actualSeconds": 600,
+            },
+            {
+                "sessionId": "f2",
+                "targetType": "subject",
+                "targetId": "s1",
+                "targetTitle": "Math",
+                "subjectId": None,
+                "subjectName": None,
+                "actualSeconds": 1200,
+            },
+            {
+                "sessionId": "f3",
+                "targetType": "general",
+                "targetId": None,
+                "targetTitle": "Reading",
+                "subjectId": None,
+                "subjectName": None,
+                "actualSeconds": 300,
+            },
+            {
+                "sessionId": "f4",
+                "targetType": "general",
+                "targetId": None,
+                "targetTitle": "Notes",
+                "subjectId": None,
+                "subjectName": "History",
+                "actualSeconds": 900,
+            },
+        ]
+        cursor = MagicMock()
+        cursor.sort.return_value = docs
+        with (
+            patch.object(focus_router, "focus_sessions_col") as f_col,
+            patch.object(focus_router, "subjects_col") as s_col,
+            patch.object(focus_router, "tasks_col") as t_col,
+        ):
+            f_col.find.return_value = cursor
+            s_col.find.return_value = [{"subjectId": "s1", "name": "Math"}]
+            t_col.find_one.return_value = {"subjectId": "s1"}
+            resp = client.get("/api/focus/sessions?limit=10")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["totalSessions"] == 4
+        assert body["totalSeconds"] == 3000
+        assert body["totalMinutes"] == 50
+        assert body["bySubject"][0]["subjectName"] == "Math"
+        assert body["bySubject"][0]["totalSeconds"] == 1800
+        assert body["bySubject"][0]["sessionCount"] == 2
+        assert body["bySubject"][1]["subjectName"] == "History"
+
