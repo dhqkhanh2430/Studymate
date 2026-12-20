@@ -23,6 +23,7 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
         }
         release {
             isMinifyEnabled = false
@@ -68,6 +69,36 @@ tasks.register<JacocoReport>("testDebugUnitTestCoverage") {
     })
 }
 
+tasks.register<JacocoReport>("connectedDebugAndroidTestCoverage") {
+    dependsOn("connectedDebugAndroidTest")
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(
+            layout.buildDirectory.file("reports/jacoco/systemTestCoverage/systemTestCoverage.xml")
+        )
+        html.required.set(true)
+        html.outputLocation.set(
+            layout.buildDirectory.dir("reports/jacoco/systemTestCoverage/html")
+        )
+    }
+    val debugTree = fileTree("${project.layout.buildDirectory.get()}/tmp/kotlin-classes/debug") {
+        exclude(
+            "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+            "**/*Test*.*", "android/**/*.*", "**/ui/theme/*",
+            "**/StudyMateFirebaseMessagingService*.*", "**/*Dto*.*", "**/*Response*.*",
+            "**/FcmHelper*.*", "**/*ApiClient*.*"
+        )
+    }
+    val mainSrc = "${project.projectDir}/src/main/java"
+    sourceDirectories.setFrom(files(mainSrc))
+    classDirectories.setFrom(files(debugTree))
+    executionData.setFrom(
+        fileTree(project.layout.buildDirectory.get()) {
+            include("outputs/code_coverage/debugAndroidTest/connected/**/*.ec")
+        }
+    )
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -92,6 +123,8 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")

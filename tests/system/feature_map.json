@@ -1,0 +1,96 @@
+{
+  "features": [
+    {
+      "id": "UC01",
+      "name": "User Registration",
+      "scenario_ids": [
+        "UC01-01",
+        "UC01-02",
+        "UC01-03",
+        "UC01-04",
+        "UC01-05"
+      ],
+      "ui_test_names": [
+        "uc01_registrationScreen_requiresEmail"
+      ]
+    },
+    {
+      "id": "UC02",
+      "name": "User Login",
+      "scenario_ids": [
+        "UC02-01",
+        "UC02-02",
+        "UC02-03",
+        "UC02-04",
+        "UC02-05"
+      ],
+      "ui_test_names": [
+        "uc02_loginScreen_requiresEmail"
+      ]
+    },
+    {
+      "id": "UC03",
+      "name": "Subject Creation",
+      "scenario_ids": [
+        "UC03-01",
+        "UC03-02",
+        "UC03-03",
+        "UC03-04",
+        "UC03-05"
+      ],
+      "ui_test_names": [
+        "uc03_subjectCreation_requiresSubjectName"
+      ]
+    },
+    {
+      "id": "UC04",
+      "name": "Subject Task Assignment",
+      "scenario_ids": [
+        "UC04-01",
+        "UC04-02",
+        "UC04-03",
+        "UC04-04",
+        "UC04-05"
+      ],
+      "ui_test_names": [
+        "uc04_subjectTaskCreation_submitsToCallback"
+      ]
+    },
+    {
+      "id": "UC05",
+      "name": "Group Creation",
+      "scenario_ids": [
+        "UC05-01",
+        "UC05-02",
+        "UC05-03",
+        "UC05-04",
+        "UC05-05"
+      ],
+      "ui_test_names": [
+        "uc05_groupCreation_disablesSubmitUntilNameIsEntered"
+      ]
+    },
+    {
+      "id": "UC06",
+      "name": "Group Task Assignment",
+      "scenario_ids": [
+        "UC06-01",
+        "UC06-02",
+        "UC06-03",
+        "UC06-04",
+        "UC06-05"
+      ],
+      "ui_test_names": [
+        "uc06_groupTaskCreation_submitsToCallback"
+      ]
+    },
+    {"id": "UC07", "name": "Manage Deadline Reminders", "scenario_ids": []},
+    {"id": "UC08", "name": "AI Lesson Summarization", "scenario_ids": []},
+    {"id": "UC09", "name": "AI Test Generation", "scenario_ids": []},
+    {"id": "UC10", "name": "Conduct Focus Mode Study Session", "scenario_ids": []},
+    {"id": "UC11", "name": "Create, Moderate, and Interact with Study Posts", "scenario_ids": []},
+    {"id": "UC12", "name": "Manage Class Schedules and Timeline", "scenario_ids": []},
+    {"id": "UC13", "name": "Study Analytics and Statistics", "scenario_ids": []},
+    {"id": "UC14", "name": "Track Daily Login Streak", "scenario_ids": []}
+  ]
+}
