@@ -7,3 +7,5 @@ pydantic[email]
 python-dotenv
 firebase-admin
 groq
+pytest
+pytest-cov
