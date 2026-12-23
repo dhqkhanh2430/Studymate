@@ -55,7 +55,7 @@ class DataModelsTest {
         assertNotEquals(s1, "not_a_streak")
         assertEquals(s1.hashCode(), s2.hashCode())
         assertTrue(s1.toString().contains("2026-12-15"))
-        assertEquals(1, defaultStreak.currentStreak)
+        assertEquals(5, defaultStreak.currentStreak)
 
         val copyStreak = s1.copy(currentStreak = 99)
         assertEquals(99, copyStreak.currentStreak)

@@ -12,12 +12,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +31,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -88,24 +93,67 @@ fun AssistantScreen(
         loadLatestHistory()
     }
 
+    val context = LocalContext.current
+    var attachedFileName by remember { mutableStateOf<String?>(null) }
+    var attachedFileText by remember { mutableStateOf<String?>(null) }
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val cursor = context.contentResolver.query(uri, null, null, null, null)
+                var fileName = "Attached Note"
+                if (cursor != null && cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) {
+                        fileName = cursor.getString(nameIndex) ?: "Attached Note"
+                    }
+                    cursor.close()
+                }
+                val contentText = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    stream.bufferedReader(Charsets.UTF_8).readText()
+                }.orEmpty()
+
+                attachedFileName = fileName
+                attachedFileText = if (contentText.isNotBlank()) contentText else "File: $fileName"
+            } catch (e: Exception) {
+                errorMessage = "Could not read file: ${e.message}"
+            }
+        }
+    }
+
     fun handleSendMessage(textToSend: String) {
         val clean = textToSend.trim()
-        if (clean.isBlank() || isSendingMessage) return
+        val hasFile = !attachedFileName.isNullOrBlank()
+        if ((clean.isBlank() && !hasFile) || isSendingMessage) return
+
+        val displayContent = if (hasFile) "📄 Attached: $attachedFileName\n$clean" else clean
+        val payloadMessage = if (hasFile) {
+            "[Attached File: $attachedFileName]\n${attachedFileText.orEmpty()}\n\n$clean"
+        } else {
+            clean
+        }
 
         val userTempMsg = ChatMessageDto(
             messageId = "temp_${System.currentTimeMillis()}",
             role = "user",
-            content = clean
+            content = displayContent
         )
         messagesList = messagesList + userTempMsg
         promptText = ""
+        attachedFileName = null
+        attachedFileText = null
         isSendingMessage = true
         errorMessage = null
 
         scope.launch {
             if (authToken.isNotBlank()) {
-                ChatApiClient.sendMessage(authToken, clean).onSuccess { res ->
-                    messagesList = messagesList.filterNot { it.messageId.startsWith("temp_") } + listOf(res.userMessage, res.botMessage)
+                ChatApiClient.sendMessage(authToken, payloadMessage).onSuccess { res ->
+                    messagesList = messagesList.filterNot { it.messageId.startsWith("temp_") } + listOf(
+                        res.userMessage.copy(content = displayContent),
+                        res.botMessage
+                    )
                 }.onFailure { err ->
                     errorMessage = err.message ?: "AI service unavailable"
                     val errorBotMsg = ChatMessageDto(
@@ -119,7 +167,7 @@ fun AssistantScreen(
                 val dummyBotMsg = ChatMessageDto(
                     messageId = "demo_${System.currentTimeMillis()}",
                     role = "assistant",
-                    content = "Hello! I am StudyMate AI. Sign in to save your conversation history and access your personal tasks & subjects!"
+                    content = "Hello! I received your attached file. Sign in to analyze your study notes with AI!"
                 )
                 messagesList = messagesList + dummyBotMsg
             }
@@ -164,6 +212,47 @@ fun AssistantScreen(
                         .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
                         .padding(14.dp)
                 ) {
+                    if (!attachedFileName.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = purpleLightBg,
+                            border = BorderStroke(1.dp, purplePrimary.copy(alpha = 0.4f)),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Description,
+                                    contentDescription = null,
+                                    tint = purplePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = attachedFileName.orEmpty(),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = textPrimary,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Remove attached file",
+                                    tint = textSecondary,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clickable {
+                                            attachedFileName = null
+                                            attachedFileText = null
+                                        }
+                                )
+                            }
+                        }
+                    }
+
                     TextField(
                         value = promptText,
                         onValueChange = { promptText = it },
@@ -198,7 +287,7 @@ fun AssistantScreen(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { }
+                                .clickable { filePickerLauncher.launch("*/*") }
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -210,20 +299,20 @@ fun AssistantScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Attach notes",
+                                text = if (!attachedFileName.isNullOrBlank()) "Change note" else "Attach notes",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = textPrimary
                             )
                         }
 
-                        val hasText = promptText.isNotBlank() && !isSendingMessage
+                        val hasInput = (promptText.isNotBlank() || !attachedFileName.isNullOrBlank()) && !isSendingMessage
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (hasText) purplePrimary else cardBorder)
-                                .clickable(enabled = hasText) { handleSendMessage(promptText) },
+                                .background(if (hasInput) purplePrimary else cardBorder)
+                                .clickable(enabled = hasInput) { handleSendMessage(promptText) },
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSendingMessage) {
@@ -236,7 +325,7 @@ fun AssistantScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.Send,
                                     contentDescription = "Send",
-                                    tint = if (hasText) Color.White else textSecondary,
+                                    tint = if (hasInput) Color.White else textSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

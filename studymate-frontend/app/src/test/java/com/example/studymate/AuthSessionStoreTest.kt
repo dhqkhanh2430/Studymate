@@ -1,11 +1,6 @@
 package com.example.studymate
 
-import android.content.Context
-import android.content.SharedPreferences
 import com.example.studymate.data.AuthSessionStore
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -47,72 +42,54 @@ class AuthSessionStoreTest {
     }
 
     @Test
-    fun saveFromJson_validContext_savesAndReturnsSession() {
-        val context = mockk<Context>()
-        val prefs = mockk<SharedPreferences>()
-        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
-
-        every { context.getSharedPreferences("studymate_auth_prefs", Context.MODE_PRIVATE) } returns prefs
-        every { prefs.edit() } returns editor
-
+    fun parseSessionFromJson_nestedTaskFormat_returnsPersistedSession() {
         val json = """
             {
                 "token": "token_abc",
-                "user": { "userId": "usr_2", "email": "test@m.com", "username": "u2", "fullName": "Full" },
-                "streak": { "currentStreak": 2, "longestStreak": 4, "lastLoginDate": "2026-12-10" }
+                "expiresAt": "2026-12-31T23:59:59Z",
+                "userId": "usr_2",
+                "email": "user2@test.com",
+                "username": "user2",
+                "fullName": "User Two"
             }
         """.trimIndent()
 
-        val session = AuthSessionStore.saveFromJson(context, json)
+        val session = AuthSessionStore.parseSessionFromJson(json)
         assertNotNull(session)
         assertEquals("token_abc", session?.token)
-        verify { editor.putString("auth_token", "token_abc") }
     }
 
     @Test
-    fun load_existingToken_returnsPersistedSession() {
-        val context = mockk<Context>()
-        val prefs = mockk<SharedPreferences>(relaxed = true)
+    fun parseSessionFromJson_accessTokenWithUser_returnsPersistedSession() {
+        val json = """
+            {
+                "accessToken": "tok_access_1",
+                "user": { "id": "usr_id_only", "email": "a@b.com", "username": "u1", "fullName": "Full Name" }
+            }
+        """.trimIndent()
 
-        every { context.getSharedPreferences("studymate_auth_prefs", Context.MODE_PRIVATE) } returns prefs
-        every { prefs.getString("auth_token", null) } returns "valid_token_xyz"
-        every { prefs.getString("user_id", "") } returns "usr_99"
-        every { prefs.getString("email", "") } returns "user99@test.com"
-        every { prefs.getString("username", "") } returns "user99"
-        every { prefs.getString("full_name", "") } returns "User NinetyNine"
-        every { prefs.getInt("current_streak", 1) } returns 3
-        every { prefs.getInt("longest_streak", 1) } returns 7
-        every { prefs.getString("last_login_date", "") } returns "2026-12-14"
-
-        val session = AuthSessionStore.load(context)
+        val session = AuthSessionStore.parseSessionFromJson(json)
         assertNotNull(session)
-        assertEquals("valid_token_xyz", session?.token)
-        assertEquals("usr_99", session?.user?.userId)
+        assertEquals("tok_access_1", session?.token)
+        assertEquals("usr_id_only", session?.user?.userId)
     }
 
     @Test
-    fun load_noToken_returnsNull() {
-        val context = mockk<Context>()
-        val prefs = mockk<SharedPreferences>()
-
-        every { context.getSharedPreferences("studymate_auth_prefs", Context.MODE_PRIVATE) } returns prefs
-        every { prefs.getString("auth_token", null) } returns null
-
-        val session = AuthSessionStore.load(context)
+    fun parseSessionFromJson_blankToken_returnsNull() {
+        val json = """{ "token": "   " }"""
+        val session = AuthSessionStore.parseSessionFromJson(json)
         assertNull(session)
     }
 
     @Test
-    fun clear_clearsPreferences() {
-        val context = mockk<Context>()
-        val prefs = mockk<SharedPreferences>()
-        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+    fun parseSessionFromJson_invalidJson_returnsNull() {
+        val session = AuthSessionStore.parseSessionFromJson("invalid_json_string")
+        assertNull(session)
+    }
 
-        every { context.getSharedPreferences("studymate_auth_prefs", Context.MODE_PRIVATE) } returns prefs
-        every { prefs.edit() } returns editor
-        every { editor.clear() } returns editor
-
-        AuthSessionStore.clear(context)
-        verify { editor.clear() }
+    @Test
+    fun parseSessionFromJson_emptyJson_returnsNull() {
+        val session = AuthSessionStore.parseSessionFromJson("{}")
+        assertNull(session)
     }
 }

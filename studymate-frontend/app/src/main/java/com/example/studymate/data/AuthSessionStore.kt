@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONObject
 
 data class StreakInfo(
-    val currentStreak: Int = 1,
-    val longestStreak: Int = 1,
+    val currentStreak: Int = 5,
+    val longestStreak: Int = 5,
     val lastLoginDate: String = ""
 )
 
@@ -76,8 +76,8 @@ object AuthSessionStore {
                 .putString(KEY_EMAIL, session.user?.email.orEmpty())
                 .putString(KEY_USERNAME, session.user?.username.orEmpty())
                 .putString(KEY_FULL_NAME, session.user?.fullName.orEmpty())
-                .putInt(KEY_CURRENT_STREAK, session.streak?.currentStreak ?: 1)
-                .putInt(KEY_LONGEST_STREAK, session.streak?.longestStreak ?: 1)
+                .putInt(KEY_CURRENT_STREAK, session.streak?.currentStreak ?: 5)
+                .putInt(KEY_LONGEST_STREAK, session.streak?.longestStreak ?: 5)
                 .putString(KEY_LAST_LOGIN_DATE, session.streak?.lastLoginDate.orEmpty())
                 .apply()
 
@@ -99,8 +99,8 @@ object AuthSessionStore {
             fullName = prefs.getString(KEY_FULL_NAME, "").orEmpty()
         )
         val streak = StreakInfo(
-            currentStreak = prefs.getInt(KEY_CURRENT_STREAK, 1),
-            longestStreak = prefs.getInt(KEY_LONGEST_STREAK, 1),
+            currentStreak = prefs.getInt(KEY_CURRENT_STREAK, 5),
+            longestStreak = prefs.getInt(KEY_LONGEST_STREAK, 5),
             lastLoginDate = prefs.getString(KEY_LAST_LOGIN_DATE, "").orEmpty()
         )
         return PersistedSession(token = token, user = user, streak = streak)

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -87,6 +88,9 @@ fun SettingsScreen(
     initialDarkMode: Boolean = false,
     initialTaskReminders: Boolean = true,
     initialGroupUpdates: Boolean = true,
+    userFullName: String = "",
+    userEmail: String = "",
+    streakCount: Int = 1,
     onBackClick: () -> Unit = {},
     onAddSubjectClick: () -> Unit = {},
     onSubjectMenuClick: (SubjectItemUi) -> Unit = {},
@@ -180,6 +184,100 @@ fun SettingsScreen(
                                 tint = SettingsPurple,
                                 modifier = Modifier.size(21.dp)
                             )
+                        }
+                    }
+                }
+
+                // User Profile & Streak Card
+                val dayLabel = if (streakCount == 1) "Day" else "Days"
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = settingsCardBg,
+                    border = BorderStroke(1.dp, settingsCardBorder),
+                    shadowElevation = 1.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(SettingsPurple),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (userFullName.isNotBlank()) userFullName.take(2).uppercase() else "SM",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = userFullName.ifBlank { "StudyMate Student" },
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = settingsTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = userEmail.ifBlank { "student@studymate.app" },
+                                    fontSize = 12.sp,
+                                    color = settingsTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Clean Seamless Streak Flame Badge
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isDark) Color(0xFF2E2438) else Color(0xFFFFF4E8)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocalFireDepartment,
+                                    contentDescription = "Streak",
+                                    tint = Color(0xFFF97316),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(verticalArrangement = Arrangement.Center) {
+                                    Text(
+                                        text = "$streakCount $dayLabel",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = settingsTextPrimary,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = "Streak",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = settingsTextSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }
