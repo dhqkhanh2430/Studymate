@@ -1,5 +1,6 @@
 package com.example.studymate.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,8 +90,7 @@ fun HomeScreen(
         if (token.isNotBlank()) {
             TaskApiClient.getUpcomingTasks(token).onSuccess { res ->
                 taskCounts = res.counts
-                val pendingTotal = res.counts.overdue + res.counts.within1Week + res.counts.within2Weeks + res.counts.moreThan2Weeks
-                totalUpcomingTasks = pendingTotal
+                totalUpcomingTasks = res.counts.within1Week
             }
         }
     }
@@ -143,32 +144,66 @@ fun HomeScreen(
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(text = "STUDYMATE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary, letterSpacing = 1.sp)
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "Good morning, $displayName", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = textDark)
+                    Text(
+                        text = "Good morning,",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = textGray
+                    )
+                    Text(
+                        text = displayName,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = textDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clickable { onNavigateToSettings() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFED8936), modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "$streakCount", fontWeight = FontWeight.Bold, color = textDark, fontSize = 14.sp)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Streak",
+                                tint = Color(0xFFED8936),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "$streakCount",
+                                fontWeight = FontWeight.Bold,
+                                color = textDark,
+                                fontSize = 14.sp
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(42.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(PurplePrimary)
                             .clickable { onNavigateToSettings() },
@@ -181,7 +216,10 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Progress Banner
+            // Progress Banner for Current Week
+            val thisWeekCount = taskCounts?.within1Week ?: 0
+            val overdueCount = taskCounts?.overdue ?: 0
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -196,10 +234,14 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "TODAY'S PROGRESS", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f))
+                        Text(text = "THIS WEEK'S PROGRESS", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f))
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (totalUpcomingTasks == 0) "All caught up!" else "$totalUpcomingTasks upcoming deadlines",
+                            text = when (thisWeekCount) {
+                                0 -> "No deadlines this week!"
+                                1 -> "1 task due this week"
+                                else -> "$thisWeekCount tasks due this week"
+                            },
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -212,9 +254,10 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.25f))
                         ) {
+                            val fillRatio = if (thisWeekCount == 0) 1f else 0.5f
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(if (totalUpcomingTasks == 0) 1f else 0.4f)
+                                    .fillMaxWidth(fillRatio)
                                     .fillMaxHeight()
                                     .clip(CircleShape)
                                     .background(Color.White)
@@ -222,14 +265,14 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "${taskCounts?.within1Week ?: 0} due this week · ${taskCounts?.overdue ?: 0} overdue",
+                            text = "$thisWeekCount due this week · $overdueCount overdue",
                             fontSize = 12.sp,
                             color = Color.White.copy(alpha = 0.85f)
                         )
                     }
 
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
-                        val pct = if (totalUpcomingTasks == 0) 1f else 0.4f
+                        val pct = if (thisWeekCount == 0) 1f else 0.5f
                         CircularProgressIndicator(
                             progress = { pct },
                             modifier = Modifier.fillMaxSize(),
@@ -238,7 +281,7 @@ fun HomeScreen(
                             strokeWidth = 5.dp,
                         )
                         Text(
-                            text = if (totalUpcomingTasks == 0) "100%" else "${(pct * 100).toInt()}%",
+                            text = if (thisWeekCount == 0) "100%" else "${(pct * 100).toInt()}%",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
