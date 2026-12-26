@@ -45,7 +45,12 @@ android {
 }
 
 tasks.withType<Test> {
-    jvmArgs("-Dnet.bytebuddy.experimental=true", "-XX:+EnableDynamicAgentLoading")
+    jvmArgs(
+        "-Dnet.bytebuddy.experimental=true",
+        "-Djdk.attach.allowAttachSelf=true",
+        "-XX:+EnableDynamicAgentLoading",
+        "--add-opens=java.base/java.lang=ALL-UNNAMED"
+    )
 }
 
 tasks.register<JacocoReport>("testDebugUnitTestCoverage") {

@@ -167,7 +167,7 @@ class AllDtoModelsTest {
         val sumAna = TaskSummaryAnalyticsDto(10, 8, 2, 7, 1, 80.0, 70.0)
         assertEquals(10, sumAna.totalTasks)
 
-        val anaResp = TaskAnalyticsResponseDto("week", "2026-12-15", sumAna, listOf(subjAna))
+        val anaResp = TaskAnalyticsResponseDto("week", "2026-12-15", "2026-12-21", sumAna, listOf(subjAna))
         assertEquals("week", anaResp.period)
     }
 }

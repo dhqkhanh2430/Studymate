@@ -17,7 +17,9 @@ data class TaskSummaryAnalyticsDto(
     val onTimeTasks: Int = 0,
     val lateTasks: Int = 0,
     val completionRate: Double = 0.0,
-    val onTimeRate: Double = 0.0
+    val onTimeRate: Double = 0.0,
+    val totalFocusSeconds: Int = 0,
+    val totalFocusMinutes: Int = 0
 )
 
 data class SubjectAnalyticsDto(
@@ -30,11 +32,21 @@ data class SubjectAnalyticsDto(
     val completionRate: Double
 )
 
+data class DailyBreakdownItemDto(
+    val dayShort: String = "M",
+    val date: String = "",
+    val totalTasks: Int = 0,
+    val completedTasks: Int = 0,
+    val hours: Float = 0f
+)
+
 data class TaskAnalyticsResponseDto(
     val period: String,
     val fromDate: String?,
+    val toDate: String? = null,
     val summary: TaskSummaryAnalyticsDto,
-    val bySubject: List<SubjectAnalyticsDto>
+    val bySubject: List<SubjectAnalyticsDto>,
+    val dailyBreakdown: List<DailyBreakdownItemDto> = emptyList()
 )
 
 object AnalyticsApiClient {
@@ -61,7 +73,9 @@ object AnalyticsApiClient {
                     onTimeTasks = summaryObj.optInt("onTimeTasks", 0),
                     lateTasks = summaryObj.optInt("lateTasks", 0),
                     completionRate = summaryObj.optDouble("completionRate", 0.0),
-                    onTimeRate = summaryObj.optDouble("onTimeRate", 0.0)
+                    onTimeRate = summaryObj.optDouble("onTimeRate", 0.0),
+                    totalFocusSeconds = summaryObj.optInt("totalFocusSeconds", 0),
+                    totalFocusMinutes = summaryObj.optInt("totalFocusMinutes", 0)
                 )
 
                 val subArr = root.optJSONArray("bySubject") ?: JSONArray()
@@ -82,11 +96,29 @@ object AnalyticsApiClient {
                     }
                 }
 
+                val dailyArr = root.optJSONArray("dailyBreakdown") ?: JSONArray()
+                val dailyBreakdown = buildList {
+                    for (i in 0 until dailyArr.length()) {
+                        val obj = dailyArr.optJSONObject(i) ?: continue
+                        add(
+                            DailyBreakdownItemDto(
+                                dayShort = obj.optString("dayShort", "M"),
+                                date = obj.optString("date", ""),
+                                totalTasks = obj.optInt("totalTasks", 0),
+                                completedTasks = obj.optInt("completedTasks", 0),
+                                hours = obj.optDouble("hours", 0.0).toFloat()
+                            )
+                        )
+                    }
+                }
+
                 TaskAnalyticsResponseDto(
                     period = root.optString("period", period),
                     fromDate = if (root.isNull("fromDate")) null else root.optString("fromDate"),
+                    toDate = if (root.isNull("toDate")) null else root.optString("toDate"),
                     summary = summary,
-                    bySubject = bySubject
+                    bySubject = bySubject,
+                    dailyBreakdown = dailyBreakdown
                 )
             }
         }
