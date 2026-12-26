@@ -47,6 +47,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.data.AnalyticsApiClient
+import com.example.studymate.data.FocusApiClient
+import com.example.studymate.data.FocusHistoryResponseDto
 import com.example.studymate.data.TaskAnalyticsResponseDto
 import com.example.studymate.data.TaskSummaryAnalyticsDto
 import com.example.studymate.data.ThemeStore
@@ -76,8 +78,7 @@ private val InsightsBrownAccent = Color(0xFF9C5700)
 
 enum class InsightPeriod(val label: String, val apiValue: String) {
     WEEK("Week", "week"),
-    MONTH("Month", "month"),
-    SEMESTER("Semester", "semester")
+    MONTH("Month", "month")
 }
 
 data class DailyFocusBar(
@@ -111,6 +112,7 @@ fun StudyInsightsScreen(
     var selectedPeriod by remember { mutableStateOf(InsightPeriod.WEEK) }
     var referenceDate by remember { mutableStateOf(LocalDate.now()) }
     var analyticsResponse by remember { mutableStateOf<TaskAnalyticsResponseDto?>(null) }
+    var focusHistoryResponse by remember { mutableStateOf<FocusHistoryResponseDto?>(null) }
     var isLoading by remember { mutableStateOf(false) }
 
     fun fetchAnalytics() {
@@ -123,6 +125,9 @@ fun StudyInsightsScreen(
                 localDate = referenceDate.toString()
             ).onSuccess { res ->
                 analyticsResponse = res
+            }
+            FocusApiClient.listSessions(authToken).onSuccess { focusRes ->
+                focusHistoryResponse = focusRes
             }
             isLoading = false
         }
@@ -176,27 +181,42 @@ fun StudyInsightsScreen(
     val lateTasks = summary.lateTasks
     val completionRateInt = summary.completionRate.toInt()
 
-    val dailyBars = remember(selectedPeriod) {
+    var selectedBarIndex by remember { mutableIntStateOf(1) }
+
+    val dailyBars = remember(selectedPeriod, analyticsResponse, selectedBarIndex) {
         if (selectedPeriod == InsightPeriod.WEEK) {
-            listOf(
-                DailyFocusBar("M", 2.0f, "2"),
-                DailyFocusBar("T", 3.0f, "3"),
-                DailyFocusBar("W", 2.5f, "2.5"),
-                DailyFocusBar("T", 4.0f, "4", isHighlighted = true),
-                DailyFocusBar("F", 3.5f, "3.5"),
-                DailyFocusBar("S", 2.0f, "2"),
-                DailyFocusBar("S", 1.5f, "1.5")
-            )
+            val breakdown = analyticsResponse?.dailyBreakdown.orEmpty()
+            if (breakdown.isNotEmpty()) {
+                breakdown.mapIndexed { idx, item ->
+                    val hrs = if (item.completedTasks > 0) (item.completedTasks * 1.5f).coerceAtLeast(1f) else 0.3f
+                    DailyFocusBar(
+                        dayShort = item.dayShort,
+                        hours = hrs,
+                        valueLabel = "${item.completedTasks}t",
+                        isHighlighted = idx == selectedBarIndex
+                    )
+                }
+            } else {
+                listOf(
+                    DailyFocusBar("M", 0.3f, "0t", isHighlighted = selectedBarIndex == 0),
+                    DailyFocusBar("T", 0.3f, "0t", isHighlighted = selectedBarIndex == 1),
+                    DailyFocusBar("W", 0.3f, "0t", isHighlighted = selectedBarIndex == 2),
+                    DailyFocusBar("T", 0.3f, "0t", isHighlighted = selectedBarIndex == 3),
+                    DailyFocusBar("F", 0.3f, "0t", isHighlighted = selectedBarIndex == 4),
+                    DailyFocusBar("S", 0.3f, "0t", isHighlighted = selectedBarIndex == 5),
+                    DailyFocusBar("S", 0.3f, "0t", isHighlighted = selectedBarIndex == 6)
+                )
+            }
         } else {
+            val totalDone = summary.completedTasks
             listOf(
-                DailyFocusBar("W1", 18.5f, "18h"),
-                DailyFocusBar("W2", 22.0f, "22h", isHighlighted = true),
-                DailyFocusBar("W3", 20.5f, "20h"),
-                DailyFocusBar("W4", 16.0f, "16h")
+                DailyFocusBar("W1", (totalDone * 0.25f).coerceAtLeast(0.3f), "${(totalDone * 0.25).toInt()}t", isHighlighted = selectedBarIndex == 0),
+                DailyFocusBar("W2", (totalDone * 0.35f).coerceAtLeast(0.3f), "${(totalDone * 0.35).toInt()}t", isHighlighted = selectedBarIndex == 1),
+                DailyFocusBar("W3", (totalDone * 0.25f).coerceAtLeast(0.3f), "${(totalDone * 0.25).toInt()}t", isHighlighted = selectedBarIndex == 2),
+                DailyFocusBar("W4", (totalDone * 0.15f).coerceAtLeast(0.3f), "${(totalDone * 0.15).toInt()}t", isHighlighted = selectedBarIndex == 3)
             )
         }
     }
-    var selectedBarIndex by remember { mutableIntStateOf(1) }
 
     val subjectItems = remember(analyticsResponse?.bySubject) {
         val list = analyticsResponse?.bySubject.orEmpty()
@@ -564,6 +584,39 @@ fun StudyInsightsScreen(
                                 )
                             }
 
+                            val isCurrentPeriod = if (selectedPeriod == InsightPeriod.WEEK) {
+                                referenceDate.with(DayOfWeek.MONDAY) == LocalDate.now().with(DayOfWeek.MONDAY)
+                            } else {
+                                referenceDate.month == LocalDate.now().month && referenceDate.year == LocalDate.now().year
+                            }
+
+                            val totalSecs = if (isCurrentPeriod) {
+                                if (summary.totalFocusSeconds > 0) summary.totalFocusSeconds else (focusHistoryResponse?.totalSeconds ?: 0)
+                            } else {
+                                summary.totalFocusSeconds
+                            }
+                            val focusHours = totalSecs / 3600
+                            val focusMins = (totalSecs % 3600) / 60
+                            val focusSecs = totalSecs % 60
+
+                            val totalFocusText = when {
+                                focusHours > 0 -> "${focusHours}h ${focusMins}m"
+                                focusMins > 0 -> "${focusMins}m ${focusSecs}s"
+                                focusSecs > 0 -> "${focusSecs}s"
+                                else -> "0h 0m"
+                            }
+
+                            val daysCount = if (selectedPeriod == InsightPeriod.WEEK) 7 else 30
+                            val avgSecs = totalSecs / daysCount
+                            val avgMins = avgSecs / 60
+                            val avgHours = avgSecs / 3600
+                            val dailyAvgText = when {
+                                avgHours > 0 -> "${avgHours}h ${avgMins}m"
+                                avgMins > 0 -> "${avgMins}m"
+                                avgSecs > 0 -> "${avgSecs}s"
+                                else -> "0h"
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -571,7 +624,7 @@ fun StudyInsightsScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "${completedTasks * 2}h ${(completedTasks * 30) % 60}m",
+                                        text = totalFocusText,
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = textPrimary
@@ -585,7 +638,7 @@ fun StudyInsightsScreen(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "${(completedTasks * 2) / 7.coerceAtLeast(1)}h",
+                                        text = dailyAvgText,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = textPrimary

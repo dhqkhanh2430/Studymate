@@ -558,7 +558,8 @@ class FocusManager(
                     backgroundSound = activeSoundLabel(),
                     status = if (completedNaturally) "COMPLETED" else "STOPPED_EARLY",
                     subjectId = resolvedSubjId,
-                    subjectName = resolvedSubjName
+                    subjectName = resolvedSubjName,
+                    localDate = java.time.LocalDate.now().toString()
                 ).onSuccess {
                     statusBannerText = if (completedNaturally) {
                         "Congratulations! Completed $finishedMinutes min on $targetTitle."

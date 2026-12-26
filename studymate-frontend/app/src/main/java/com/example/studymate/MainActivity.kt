@@ -666,6 +666,7 @@ private fun StudyMateAuthFlow(
 
         AppRoute.STUDY_STATS -> {
             StudyInsightsScreen(
+                authToken = savedSession?.token.orEmpty(),
                 onHomeClick = { route = AppRoute.DASHBOARD },
                 onTimelineClick = { route = AppRoute.TIMELINE },
                 onCommunityClick = { route = AppRoute.COMMUNITY }
