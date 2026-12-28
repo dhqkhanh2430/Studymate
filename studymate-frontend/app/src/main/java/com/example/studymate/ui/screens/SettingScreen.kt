@@ -83,8 +83,8 @@ private val SettingsSegmentTrack = Color(0xFFF2ECF8)
 
 @Composable
 fun SettingsScreen(
-    subjects: List<SubjectItemUi> = defaultSubjects,
-    groups: List<StudyGroupItemUi> = defaultStudyGroups,
+    subjects: List<SubjectItemUi> = emptyList(),
+    groups: List<StudyGroupItemUi> = emptyList(),
     initialDarkMode: Boolean = false,
     initialTaskReminders: Boolean = true,
     initialGroupUpdates: Boolean = true,
@@ -298,19 +298,28 @@ fun SettingsScreen(
                         shadowElevation = 1.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            subjects.forEachIndexed { index, subject ->
-                                SubjectRow(
-                                    item = subject,
-                                    textPrimary = settingsTextPrimary,
-                                    textSecondary = settingsTextSecondary,
-                                    onMenuClick = { onSubjectMenuClick(subject) }
+                            if (subjects.isEmpty()) {
+                                Text(
+                                    text = "No subjects added yet",
+                                    fontSize = 13.sp,
+                                    color = settingsTextSecondary,
+                                    modifier = Modifier.padding(16.dp)
                                 )
-                                if (index < subjects.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        thickness = 1.dp,
-                                        color = settingsDivider
+                            } else {
+                                subjects.forEachIndexed { index, subject ->
+                                    SubjectRow(
+                                        item = subject,
+                                        textPrimary = settingsTextPrimary,
+                                        textSecondary = settingsTextSecondary,
+                                        onMenuClick = { onSubjectMenuClick(subject) }
                                     )
+                                    if (index < subjects.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                            thickness = 1.dp,
+                                            color = settingsDivider
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -333,19 +342,28 @@ fun SettingsScreen(
                         shadowElevation = 1.dp
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            groups.forEachIndexed { index, group ->
-                                StudyGroupRow(
-                                    item = group,
-                                    textPrimary = settingsTextPrimary,
-                                    textSecondary = settingsTextSecondary,
-                                    onMenuClick = { onGroupMenuClick(group) }
+                            if (groups.isEmpty()) {
+                                Text(
+                                    text = "No groups joined yet",
+                                    fontSize = 13.sp,
+                                    color = settingsTextSecondary,
+                                    modifier = Modifier.padding(16.dp)
                                 )
-                                if (index < groups.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        thickness = 1.dp,
-                                        color = settingsDivider
+                            } else {
+                                groups.forEachIndexed { index, group ->
+                                    StudyGroupRow(
+                                        item = group,
+                                        textPrimary = settingsTextPrimary,
+                                        textSecondary = settingsTextSecondary,
+                                        onMenuClick = { onGroupMenuClick(group) }
                                     )
+                                    if (index < groups.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                            thickness = 1.dp,
+                                            color = settingsDivider
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1137,7 +1155,10 @@ private val defaultStudyGroups = listOf(
 @Composable
 fun SettingsScreenPreview() {
     MaterialTheme {
-        SettingsScreen()
+        SettingsScreen(
+            subjects = defaultSubjects,
+            groups = defaultStudyGroups
+        )
     }
 }
 
@@ -1154,6 +1175,8 @@ fun SettingsToReminderInteractivePreview() {
             )
         } else {
             SettingsScreen(
+                subjects = defaultSubjects,
+                groups = defaultStudyGroups,
                 onTaskRemindersClick = { showReminderSettings = true }
             )
         }

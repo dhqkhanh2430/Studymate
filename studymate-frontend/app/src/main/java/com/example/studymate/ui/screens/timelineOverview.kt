@@ -251,38 +251,35 @@ fun TimelineScreen(
     }
 
     val slots = remember(fetchedTasks, selectedDate, sortByPriority) {
-        if (fetchedTasks.isNotEmpty()) {
-            val matching = fetchedTasks.filter { task ->
-                val parsed = parseTaskDueDate(task.dueDate)
-                parsed.date == null || parsed.date == selectedDate
-            }
-            val sorted = if (sortByPriority) {
-                matching.sortedWith(
-                    compareBy<TaskDto> { task ->
-                        if (task.isCompleted) 1 else 0
-                    }.thenBy { task ->
-                        when (task.priority.lowercase()) {
-                            "high" -> 1
-                            "medium" -> 2
-                            "low" -> 3
-                            else -> 2
-                        }
-                    }.thenBy { task ->
-                        task.dueDate
-                    }
-                )
-            } else {
-                matching.sortedBy { if (it.isCompleted) 1 else 0 }
-            }
-            sorted.map { it.toTimelineSlot() }
-        } else {
-            defaultTimelineSlots
+        val matching = fetchedTasks.filter { task ->
+            val parsed = parseTaskDueDate(task.dueDate)
+            parsed.date == null || parsed.date == selectedDate
         }
+        val sorted = if (sortByPriority) {
+            matching.sortedWith(
+                compareBy<TaskDto> { task ->
+                    if (task.isCompleted) 1 else 0
+                }.thenBy { task ->
+                    when (task.priority.lowercase()) {
+                        "high" -> 1
+                        "medium" -> 2
+                        "low" -> 3
+                        else -> 2
+                    }
+                }.thenBy { task ->
+                    task.dueDate
+                }
+            )
+        } else {
+            matching.sortedBy { if (it.isCompleted) 1 else 0 }
+        }
+        sorted.map { it.toTimelineSlot() }
     }
 
     val completedCount = slots.count { it.isCompleted }
-    val totalCount = slots.size.coerceAtLeast(1)
-    val progressFraction = completedCount.toFloat() / totalCount.toFloat()
+    val totalCount = slots.size
+    val progressFraction = if (totalCount == 0) 0f else completedCount.toFloat() / totalCount.toFloat()
+    val progressLabel = if (totalCount == 0) "0/0" else "$completedCount/$totalCount"
     val fullDateTitle = remember(selectedDate) {
         selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy"))
     }
@@ -624,14 +621,14 @@ fun TimelineScreen(
 
                         TimelineProgressRing(
                             progress = progressFraction,
-                            label = "$completedCount/$totalCount",
+                            label = progressLabel,
                             textPrimary = textPrimary
                         )
                     }
                 }
 
                 // Timeline Slots List
-                if (fetchedTasks.isNotEmpty() && slots.isEmpty()) {
+                if (slots.isEmpty()) {
                     item {
                         Surface(
                             modifier = Modifier
@@ -1185,54 +1182,7 @@ private fun EditTaskDialog(
     )
 }
 
-private val defaultTimelineSlots = listOf(
-    TimelineSlotItem(
-        id = 1,
-        time = "08:30",
-        durationLabel = "45 min",
-        title = "Calculus practice",
-        subtitle = "Chapter 8 · Exercise set",
-        kind = TimelineKind.CHECK,
-        isCompleted = true
-    ),
-    TimelineSlotItem(
-        id = 2,
-        time = "10:00",
-        durationLabel = "20 min",
-        title = "Morning break",
-        subtitle = "Recharge and reset",
-        kind = TimelineKind.BREAK,
-        isCompleted = true
-    ),
-    TimelineSlotItem(
-        id = 3,
-        time = "11:15",
-        durationLabel = "60 min",
-        title = "DSA group",
-        subtitle = "Library · Room 204",
-        kind = TimelineKind.GROUP,
-        isCompleted = false,
-        isHighlighted = true
-    ),
-    TimelineSlotItem(
-        id = 4,
-        time = "14:30",
-        durationLabel = "45 min",
-        title = "OOP revision",
-        subtitle = "Inheritance Chapter",
-        kind = TimelineKind.SUBJECT,
-        isCompleted = false
-    ),
-    TimelineSlotItem(
-        id = 5,
-        time = "17:00",
-        durationLabel = "30 min",
-        title = "Focus session",
-        subtitle = "Essay outline · Deep work",
-        kind = TimelineKind.FOCUS,
-        isCompleted = false
-    )
-)
+
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable

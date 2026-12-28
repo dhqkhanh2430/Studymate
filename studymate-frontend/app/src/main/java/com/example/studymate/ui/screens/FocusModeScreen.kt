@@ -1732,7 +1732,17 @@ private fun CustomFocusDurationDialog(
                         label = { Text("Minutes") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(14.dp),
-                        isError = inputText.isNotEmpty() && !isValid
+                        isError = inputText.isNotEmpty() && !isValid,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = FocusTextPrimary,
+                            unfocusedTextColor = FocusTextPrimary,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedBorderColor = FocusPurplePrimary,
+                            unfocusedBorderColor = FocusPurplePrimary.copy(alpha = 0.5f),
+                            focusedLabelColor = FocusPurplePrimary,
+                            unfocusedLabelColor = FocusPurplePrimary.copy(alpha = 0.7f)
+                        )
                     )
 
                     Surface(

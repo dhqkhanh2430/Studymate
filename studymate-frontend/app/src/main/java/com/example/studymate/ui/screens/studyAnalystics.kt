@@ -56,6 +56,8 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 private val InsightsPurplePrimary = Color(0xFF7D00F5)
 private val InsightsPurpleDark = Color(0xFF3A125E)
@@ -126,7 +128,7 @@ fun StudyInsightsScreen(
             ).onSuccess { res ->
                 analyticsResponse = res
             }
-            FocusApiClient.listSessions(authToken).onSuccess { focusRes ->
+            FocusApiClient.listSessions(authToken, limit = 200).onSuccess { focusRes ->
                 focusHistoryResponse = focusRes
             }
             isLoading = false
@@ -147,16 +149,40 @@ fun StudyInsightsScreen(
     val windowBg = MaterialTheme.colorScheme.primaryContainer
     val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
 
-    val datePickerDialog = remember(context, referenceDate) {
+    val today = remember { LocalDate.now() }
+    val (startDate, endDate) = remember(selectedPeriod, referenceDate) {
+        if (selectedPeriod == InsightPeriod.WEEK) {
+            val start = referenceDate.with(DayOfWeek.MONDAY)
+            val end = start.plusDays(6)
+            start to end
+        } else {
+            val start = referenceDate.withDayOfMonth(1)
+            val end = referenceDate.withDayOfMonth(referenceDate.lengthOfMonth())
+            start to end
+        }
+    }
+
+    val canNavigateNext = remember(selectedPeriod, referenceDate, today) {
+        if (selectedPeriod == InsightPeriod.WEEK) {
+            referenceDate.with(DayOfWeek.MONDAY).isBefore(today.with(DayOfWeek.MONDAY))
+        } else {
+            referenceDate.withDayOfMonth(1).isBefore(today.withDayOfMonth(1))
+        }
+    }
+
+    val datePickerDialog = remember(context, referenceDate, today) {
         DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
-                referenceDate = LocalDate.of(year, month + 1, dayOfMonth)
+                val picked = LocalDate.of(year, month + 1, dayOfMonth)
+                referenceDate = if (picked.isAfter(today)) today else picked
             },
             referenceDate.year,
             referenceDate.monthValue - 1,
             referenceDate.dayOfMonth
-        )
+        ).apply {
+            datePicker.maxDate = System.currentTimeMillis()
+        }
     }
 
     val dateRangeLabel = remember(selectedPeriod, referenceDate) {
@@ -173,6 +199,23 @@ fun StudyInsightsScreen(
         }
     }
 
+    val filteredFocusSessions = remember(focusHistoryResponse, startDate, endDate) {
+        focusHistoryResponse?.sessions.orEmpty().filter { session ->
+            val dateStr = session.localDate?.takeIf { it.isNotBlank() }
+                ?: session.completedAt?.takeIf { it.isNotBlank() }?.take(10)
+            if (dateStr != null) {
+                try {
+                    val sDate = LocalDate.parse(dateStr)
+                    !sDate.isBefore(startDate) && !sDate.isAfter(endDate)
+                } catch (_: Exception) {
+                    false
+                }
+            } else {
+                false
+            }
+        }
+    }
+
     val summary = analyticsResponse?.summary ?: TaskSummaryAnalyticsDto()
     val totalTasks = summary.totalTasks.coerceAtLeast(1)
     val completedTasks = summary.completedTasks
@@ -183,38 +226,69 @@ fun StudyInsightsScreen(
 
     var selectedBarIndex by remember { mutableIntStateOf(1) }
 
-    val dailyBars = remember(selectedPeriod, analyticsResponse, selectedBarIndex) {
+    val dailyBars = remember(selectedPeriod, analyticsResponse, filteredFocusSessions, startDate, endDate, selectedBarIndex) {
         if (selectedPeriod == InsightPeriod.WEEK) {
-            val breakdown = analyticsResponse?.dailyBreakdown.orEmpty()
-            if (breakdown.isNotEmpty()) {
-                breakdown.mapIndexed { idx, item ->
-                    val hrs = if (item.completedTasks > 0) (item.completedTasks * 1.5f).coerceAtLeast(1f) else 0.3f
-                    DailyFocusBar(
-                        dayShort = item.dayShort,
-                        hours = hrs,
-                        valueLabel = "${item.completedTasks}t",
-                        isHighlighted = idx == selectedBarIndex
-                    )
+            (0..6).map { dayOffset ->
+                val d = startDate.plusDays(dayOffset.toLong())
+                val dayShort = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(1)
+                val daySessions = filteredFocusSessions.filter { session ->
+                    val dateStr = session.localDate?.takeIf { it.isNotBlank() }
+                        ?: session.completedAt?.takeIf { it.isNotBlank() }?.take(10)
+                    try { dateStr != null && LocalDate.parse(dateStr) == d } catch (_: Exception) { false }
                 }
-            } else {
-                listOf(
-                    DailyFocusBar("M", 0.3f, "0t", isHighlighted = selectedBarIndex == 0),
-                    DailyFocusBar("T", 0.3f, "0t", isHighlighted = selectedBarIndex == 1),
-                    DailyFocusBar("W", 0.3f, "0t", isHighlighted = selectedBarIndex == 2),
-                    DailyFocusBar("T", 0.3f, "0t", isHighlighted = selectedBarIndex == 3),
-                    DailyFocusBar("F", 0.3f, "0t", isHighlighted = selectedBarIndex == 4),
-                    DailyFocusBar("S", 0.3f, "0t", isHighlighted = selectedBarIndex == 5),
-                    DailyFocusBar("S", 0.3f, "0t", isHighlighted = selectedBarIndex == 6)
+                val daySecs = daySessions.sumOf { it.actualSeconds }
+                val dayTasks = analyticsResponse?.dailyBreakdown?.find {
+                    try { LocalDate.parse(it.date) == d } catch (_: Exception) { false }
+                }?.completedTasks ?: 0
+
+                val hrs = if (daySecs > 0) (daySecs / 3600f).coerceAtLeast(0.4f)
+                          else if (dayTasks > 0) (dayTasks * 0.8f).coerceAtLeast(0.3f)
+                          else 0.15f
+
+                val label = if (daySecs > 0) {
+                    val m = daySecs / 60
+                    val s = daySecs % 60
+                    if (m > 0) "${m}m" else "${s}s"
+                } else if (dayTasks > 0) {
+                    "${dayTasks}t"
+                } else "0"
+
+                DailyFocusBar(
+                    dayShort = dayShort,
+                    hours = hrs,
+                    valueLabel = label,
+                    isHighlighted = d == LocalDate.now()
                 )
             }
         } else {
-            val totalDone = summary.completedTasks
-            listOf(
-                DailyFocusBar("W1", (totalDone * 0.25f).coerceAtLeast(0.3f), "${(totalDone * 0.25).toInt()}t", isHighlighted = selectedBarIndex == 0),
-                DailyFocusBar("W2", (totalDone * 0.35f).coerceAtLeast(0.3f), "${(totalDone * 0.35).toInt()}t", isHighlighted = selectedBarIndex == 1),
-                DailyFocusBar("W3", (totalDone * 0.25f).coerceAtLeast(0.3f), "${(totalDone * 0.25).toInt()}t", isHighlighted = selectedBarIndex == 2),
-                DailyFocusBar("W4", (totalDone * 0.15f).coerceAtLeast(0.3f), "${(totalDone * 0.15).toInt()}t", isHighlighted = selectedBarIndex == 3)
-            )
+            (0..3).map { weekIndex ->
+                val weekStart = startDate.plusDays((weekIndex * 7).toLong())
+                val weekEnd = weekStart.plusDays(6).coerceAtMost(endDate)
+                val weekSessions = filteredFocusSessions.filter { session ->
+                    val dateStr = session.localDate?.takeIf { it.isNotBlank() }
+                        ?: session.completedAt?.takeIf { it.isNotBlank() }?.take(10)
+                    try {
+                        if (dateStr != null) {
+                            val sDate = LocalDate.parse(dateStr)
+                            !sDate.isBefore(weekStart) && !sDate.isAfter(weekEnd)
+                        } else false
+                    } catch (_: Exception) { false }
+                }
+                val weekSecs = weekSessions.sumOf { it.actualSeconds }
+                val hrs = if (weekSecs > 0) (weekSecs / 3600f).coerceAtLeast(0.4f) else 0.3f
+                val label = if (weekSecs > 0) {
+                    val m = weekSecs / 60
+                    val s = weekSecs % 60
+                    if (m > 0) "${m}m" else "${s}s"
+                } else "0"
+
+                DailyFocusBar(
+                    dayShort = "W${weekIndex + 1}",
+                    hours = hrs,
+                    valueLabel = label,
+                    isHighlighted = weekIndex == selectedBarIndex
+                )
+            }
         }
     }
 
@@ -416,17 +490,21 @@ fun StudyInsightsScreen(
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Next range",
-                            tint = textSecondary,
+                            tint = if (canNavigateNext) textSecondary else textSecondary.copy(alpha = 0.25f),
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .clickable {
-                                    referenceDate = if (selectedPeriod == InsightPeriod.WEEK) {
-                                        referenceDate.plusWeeks(1)
-                                    } else {
-                                        referenceDate.plusMonths(1)
-                                    }
-                                }
+                                .then(
+                                    if (canNavigateNext) {
+                                        Modifier.clickable {
+                                            referenceDate = if (selectedPeriod == InsightPeriod.WEEK) {
+                                                referenceDate.plusWeeks(1)
+                                            } else {
+                                                referenceDate.plusMonths(1)
+                                            }
+                                        }
+                                    } else Modifier
+                                )
                         )
                     }
                 }
@@ -584,16 +662,18 @@ fun StudyInsightsScreen(
                                 )
                             }
 
-                            val isCurrentPeriod = if (selectedPeriod == InsightPeriod.WEEK) {
-                                referenceDate.with(DayOfWeek.MONDAY) == LocalDate.now().with(DayOfWeek.MONDAY)
-                            } else {
-                                referenceDate.month == LocalDate.now().month && referenceDate.year == LocalDate.now().year
-                            }
-
-                            val totalSecs = if (isCurrentPeriod) {
-                                if (summary.totalFocusSeconds > 0) summary.totalFocusSeconds else (focusHistoryResponse?.totalSeconds ?: 0)
-                            } else {
-                                summary.totalFocusSeconds
+                            val totalSecs = remember(filteredFocusSessions, summary.totalFocusSeconds, startDate, today) {
+                                val secsFromSessions = filteredFocusSessions.sumOf { it.actualSeconds }
+                                if (secsFromSessions > 0) {
+                                    secsFromSessions
+                                } else {
+                                    val isCurrentWeekOrMonth = if (selectedPeriod == InsightPeriod.WEEK) {
+                                        startDate == today.with(DayOfWeek.MONDAY)
+                                    } else {
+                                        startDate == today.withDayOfMonth(1)
+                                    }
+                                    if (isCurrentWeekOrMonth) summary.totalFocusSeconds else 0
+                                }
                             }
                             val focusHours = totalSecs / 3600
                             val focusMins = (totalSecs % 3600) / 60
@@ -603,18 +683,18 @@ fun StudyInsightsScreen(
                                 focusHours > 0 -> "${focusHours}h ${focusMins}m"
                                 focusMins > 0 -> "${focusMins}m ${focusSecs}s"
                                 focusSecs > 0 -> "${focusSecs}s"
-                                else -> "0h 0m"
+                                else -> "0s"
                             }
 
-                            val daysCount = if (selectedPeriod == InsightPeriod.WEEK) 7 else 30
+                            val daysCount = if (selectedPeriod == InsightPeriod.WEEK) 7 else referenceDate.lengthOfMonth()
                             val avgSecs = totalSecs / daysCount
                             val avgMins = avgSecs / 60
                             val avgHours = avgSecs / 3600
                             val dailyAvgText = when {
                                 avgHours > 0 -> "${avgHours}h ${avgMins}m"
-                                avgMins > 0 -> "${avgMins}m"
+                                avgMins > 0 -> "${avgMins}m ${avgSecs % 60}s"
                                 avgSecs > 0 -> "${avgSecs}s"
-                                else -> "0h"
+                                else -> "0s"
                             }
 
                             Row(

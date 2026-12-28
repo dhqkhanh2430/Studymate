@@ -96,15 +96,15 @@ fun HomeScreen(
     }
 
     val quickActions = listOf(
-        QuickActionItem("Timeline", "View your day", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
-        QuickActionItem("Create task", "Plan something", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
-        QuickActionItem("Create class", "Schedule a class", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
+        QuickActionItem("Timeline", "View schedule", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
+        QuickActionItem("Create task", "Plan task", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
+        QuickActionItem("Create class", "Schedule class", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Groups", "Study together", Icons.Outlined.Groups, Color(0xFFD53F8C), Color(0xFFFFF5F7)),
-        QuickActionItem("Create subject", "Add a new subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
-        QuickActionItem("Assistant", "Ask StudyMate", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
-        QuickActionItem("Focus mode", "Start a session", Icons.Outlined.CenterFocusWeak, Color(0xFFB83280), Color(0xFFFFF5F7)),
+        QuickActionItem("Create subject", "Add subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
+        QuickActionItem("Assistant", "Ask AI", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
+        QuickActionItem("Focus mode", "Focus session", Icons.Outlined.CenterFocusWeak, Color(0xFFB83280), Color(0xFFFFF5F7)),
         QuickActionItem("Stats", "Track progress", Icons.Outlined.BarChart, Color(0xFF319795), Color(0xFFE6FFFA)),
-        QuickActionItem("Settings", "Make it yours", Icons.Outlined.Settings, Color(0xFF4A5568), Color(0xFFF7FAFC))
+        QuickActionItem("Settings", "Preferences", Icons.Outlined.Settings, Color(0xFF4A5568), Color(0xFFF7FAFC))
     )
 
     Scaffold(
@@ -362,25 +362,41 @@ fun QuickActionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 120.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(14.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(item.iconBg),
             contentAlignment = Alignment.Center
         ) {
-            Icon(item.icon, contentDescription = null, tint = item.iconTint, modifier = Modifier.size(20.dp))
+            Icon(item.icon, contentDescription = null, tint = item.iconTint, modifier = Modifier.size(19.dp))
         }
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(text = item.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = item.title,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(text = item.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            text = item.subtitle,
+            fontSize = 10.5.sp,
+            lineHeight = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
