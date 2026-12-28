@@ -67,6 +67,10 @@ fun CreateClassScreen(
     onSelectSubject: (SubjectDto) -> Unit = {},
     selectedTime: String = "",
     onTimeChange: (String) -> Unit = {},
+    endTime: String = "11:00",
+    onEndTimeChange: (String) -> Unit = {},
+    reminder: String = "10 min before",
+    onReminderChange: (String) -> Unit = {},
     selectedDays: Set<Int> = emptySet(),
     onDayToggle: (Int) -> Unit = {},
     repeatWeekly: Boolean = true,
@@ -185,7 +189,7 @@ fun CreateClassScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.subject_label),
+                        text = "Subject",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -230,10 +234,17 @@ fun CreateClassScreen(
                         }
                     }
                 }
+            }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.class_time_label),
+                        text = "Start time",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -249,6 +260,35 @@ fun CreateClassScreen(
                                 context,
                                 { _, hourOfDay, minute ->
                                     onTimeChange(
+                                        String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                                    )
+                                },
+                                initialHour,
+                                initialMinute,
+                                true
+                            ).show()
+                        }
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "End time",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SelectTimeField(
+                        selectedTime = endTime,
+                        onTimeClick = {
+                            val parts = endTime.split(":")
+                            val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 11
+                            val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                            TimePickerDialog(
+                                context,
+                                { _, hourOfDay, minute ->
+                                    onEndTimeChange(
                                         String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
                                     )
                                 },
@@ -276,6 +316,40 @@ fun CreateClassScreen(
                 selectedDays = selectedDays,
                 onDayToggle = onDayToggle
             )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "Remind me",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            var showReminderMenu by remember { mutableStateOf(false) }
+            val reminderOptions = listOf("5 min before", "10 min before", "15 min before", "30 min before")
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SelectTimeField(
+                    selectedTime = reminder,
+                    onTimeClick = { showReminderMenu = true }
+                )
+                DropdownMenu(
+                    expanded = showReminderMenu,
+                    onDismissRequest = { showReminderMenu = false }
+                ) {
+                    reminderOptions.forEach { opt ->
+                        DropdownMenuItem(
+                            text = { Text(opt) },
+                            onClick = {
+                                onReminderChange(opt)
+                                showReminderMenu = false
+                            }
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -473,7 +547,8 @@ private fun DaysOfWeekSelector(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         days.forEachIndexed { index, day ->
-            val isSelected = selectedDays.contains(index)
+            val dayInt = index + 1
+            val isSelected = selectedDays.contains(dayInt)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -487,7 +562,7 @@ private fun DaysOfWeekSelector(
                         if (isSelected) PurplePrimaryColor else MaterialTheme.colorScheme.outline,
                         RoundedCornerShape(14.dp)
                     )
-                    .clickable { onDayToggle(index) },
+                    .clickable { onDayToggle(dayInt) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(

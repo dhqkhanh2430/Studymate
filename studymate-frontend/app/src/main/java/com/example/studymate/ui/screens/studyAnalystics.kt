@@ -852,9 +852,9 @@ private fun InsightStatCard(
     value: String,
     label: String,
     valueColor: Color,
-    cardWhite: Color = Color(0xFF1E1238),
-    cardBorder: Color = Color(0xFF382361),
-    textSecondary: Color = Color(0xFFCFBFFA)
+    cardWhite: Color = MaterialTheme.colorScheme.surface,
+    cardBorder: Color = MaterialTheme.colorScheme.outline,
+    textSecondary: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     Surface(
         modifier = modifier,
@@ -925,7 +925,8 @@ private fun StudyFocusBarChart(
             ) {
                 bars.forEachIndexed { index, bar ->
                     val isSelected = index == selectedIndex
-                    val barColor = if (isSelected) InsightsPurplePrimary else InsightsPurpleBarFill
+                    val primaryAccent = MaterialTheme.colorScheme.primary
+                    val barColor = if (isSelected) primaryAccent else primaryAccent.copy(alpha = 0.35f)
                     val fraction = (bar.hours / maxHours).coerceIn(0.12f, 1f)
 
                     Column(
@@ -940,7 +941,7 @@ private fun StudyFocusBarChart(
                             text = bar.valueLabel,
                             fontSize = 10.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) InsightsPurplePrimary else textSecondary,
+                            color = if (isSelected) primaryAccent else textSecondary,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
 
@@ -1021,7 +1022,7 @@ private fun SubjectInsightRow(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(InsightsPurpleSoft)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Box(
                 modifier = Modifier

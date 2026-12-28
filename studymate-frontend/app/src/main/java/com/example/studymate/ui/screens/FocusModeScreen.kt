@@ -1447,22 +1447,29 @@ fun FocusSessionScreen(
     }
 
     manager.completionCelebration?.let { info ->
+        val dialogBg = MaterialTheme.colorScheme.surface
+        val textPrimary = MaterialTheme.colorScheme.onBackground
+        val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+        val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
+        val purplePrimary = MaterialTheme.colorScheme.primary
+        val cardBorder = MaterialTheme.colorScheme.outline
+
         AlertDialog(
             onDismissRequest = { manager.completionCelebration = null },
-            containerColor = FocusCardWhite,
+            containerColor = dialogBg,
             shape = RoundedCornerShape(26.dp),
             icon = {
                 Box(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(FocusPurpleSoftBg),
+                        .background(purpleSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.EmojiEvents,
                         contentDescription = null,
-                        tint = FocusPurplePrimary,
+                        tint = purplePrimary,
                         modifier = Modifier.size(34.dp)
                     )
                 }
@@ -1472,7 +1479,7 @@ fun FocusSessionScreen(
                     text = "Congratulations!",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
-                    color = FocusTextPrimary,
+                    color = textPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1486,13 +1493,13 @@ fun FocusSessionScreen(
                     Text(
                         text = "You completed ${info.completedMinutes} minutes of deep focus on",
                         fontSize = 14.sp,
-                        color = FocusTextSecondary,
+                        color = textSecondary,
                         textAlign = TextAlign.Center
                     )
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = FocusPurpleSoftBg.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, FocusPurpleBorderLight)
+                        color = purpleSoft,
+                        border = BorderStroke(1.dp, cardBorder)
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -1502,7 +1509,7 @@ fun FocusSessionScreen(
                                 text = info.targetTitle,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = FocusPurplePrimary,
+                                color = purplePrimary,
                                 textAlign = TextAlign.Center
                             )
                             if (!info.subjectName.isNullOrBlank() &&
@@ -1511,7 +1518,7 @@ fun FocusSessionScreen(
                                 Text(
                                     text = "Subject: ${info.subjectName}",
                                     fontSize = 12.sp,
-                                    color = FocusTextSecondary
+                                    color = textSecondary
                                 )
                             }
                         }
@@ -1519,7 +1526,7 @@ fun FocusSessionScreen(
                     Text(
                         text = "Your study time has been recorded. Keep up the great momentum!",
                         fontSize = 13.sp,
-                        color = FocusTextSecondary,
+                        color = textSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -1532,7 +1539,7 @@ fun FocusSessionScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FocusPurplePrimary,
+                        containerColor = purplePrimary,
                         contentColor = Color.White
                     )
                 ) {
@@ -1547,15 +1554,22 @@ fun FocusSessionScreen(
     }
 
     if (showHistoryDialog) {
+        val dialogBg = MaterialTheme.colorScheme.surface
+        val textPrimary = MaterialTheme.colorScheme.onBackground
+        val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+        val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
+        val purplePrimary = MaterialTheme.colorScheme.primary
+        val cardBorder = MaterialTheme.colorScheme.outline
+
         AlertDialog(
             onDismissRequest = { showHistoryDialog = false },
-            containerColor = FocusCardWhite,
+            containerColor = dialogBg,
             title = {
                 Text(
                     text = "Focus Summary (${formatStudyDuration(manager.totalFocusSeconds)})",
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = FocusTextPrimary
+                    color = textPrimary
                 )
             },
             text = {
@@ -1566,13 +1580,13 @@ fun FocusSessionScreen(
                             .padding(20.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = FocusPurplePrimary, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = purplePrimary, modifier = Modifier.size(24.dp))
                     }
                 } else if (manager.historySessions.isEmpty() && manager.subjectFocusSummaries.isEmpty()) {
                     Text(
                         text = "No completed focus sessions yet. Start your first timer!",
                         fontSize = 13.sp,
-                        color = FocusTextSecondary
+                        color = textSecondary
                     )
                 } else {
                     LazyColumn(
@@ -1585,14 +1599,14 @@ fun FocusSessionScreen(
                                     text = "Total by Subject",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = FocusPurplePrimary
+                                    color = purplePrimary
                                 )
                             }
                             items(manager.subjectFocusSummaries) { subj ->
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = FocusPurpleSoftBg.copy(alpha = 0.7f),
-                                    border = BorderStroke(1.dp, FocusPurpleBorderLight),
+                                    color = purpleSoft,
+                                    border = BorderStroke(1.dp, cardBorder),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -1604,14 +1618,14 @@ fun FocusSessionScreen(
                                             text = subj.subjectName,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = FocusTextPrimary,
+                                            color = textPrimary,
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
                                             text = "${formatStudyDuration(subj.totalSeconds)} (${subj.sessionCount})",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = FocusPurplePrimary
+                                            color = purplePrimary
                                         )
                                     }
                                 }
@@ -1622,7 +1636,7 @@ fun FocusSessionScreen(
                                     text = "Recent Sessions",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = FocusTextPrimary
+                                    color = textPrimary
                                 )
                             }
                         }
@@ -1630,8 +1644,8 @@ fun FocusSessionScreen(
                         items(manager.historySessions, key = { it.sessionId }) { item ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = FocusCardWhite,
-                                border = BorderStroke(1.dp, FocusSubtleBorder),
+                                color = dialogBg,
+                                border = BorderStroke(1.dp, cardBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -1639,14 +1653,14 @@ fun FocusSessionScreen(
                                         text = item.targetTitle,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = FocusTextPrimary
+                                        color = textPrimary
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     val subjBadge = item.subjectName?.let { "$it · " }.orEmpty()
                                     Text(
                                         text = "$subjBadge${formatStudyDuration(item.actualSeconds)} · ${item.backgroundSound} · ${item.localDate.orEmpty()}",
                                         fontSize = 12.sp,
-                                        color = FocusTextSecondary
+                                        color = textSecondary
                                     )
                                 }
                             }
@@ -1656,7 +1670,7 @@ fun FocusSessionScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showHistoryDialog = false }) {
-                    Text("Close", color = FocusPurplePrimary, fontWeight = FontWeight.Bold)
+                    Text("Close", color = purplePrimary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -1674,16 +1688,22 @@ private fun CustomFocusDurationDialog(
     val isValid = parsedValue != null && parsedValue in 1..180
     val quickOptions = listOf(10, 15, 30, 90, 120)
 
+    val dialogBg = MaterialTheme.colorScheme.surface
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
+    val purplePrimary = MaterialTheme.colorScheme.primary
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = FocusCardWhite,
+        containerColor = dialogBg,
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = "Custom Focus Timer",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = FocusTextPrimary
+                color = textPrimary
             )
         },
         text = {
@@ -1691,7 +1711,7 @@ private fun CustomFocusDurationDialog(
                 Text(
                     text = "Set your focus duration between 1 and 180 minutes.",
                     fontSize = 13.sp,
-                    color = FocusTextSecondary
+                    color = textSecondary
                 )
 
                 Row(
@@ -1708,13 +1728,13 @@ private fun CustomFocusDurationDialog(
                                 inputText = (cur - 5).coerceAtLeast(1).toString()
                             },
                         shape = RoundedCornerShape(14.dp),
-                        color = FocusPurpleSoftBg
+                        color = purpleSoft
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "-5",
                                 fontWeight = FontWeight.Bold,
-                                color = FocusPurplePrimary,
+                                color = purplePrimary,
                                 fontSize = 14.sp
                             )
                         }
@@ -1734,14 +1754,14 @@ private fun CustomFocusDurationDialog(
                         shape = RoundedCornerShape(14.dp),
                         isError = inputText.isNotEmpty() && !isValid,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = FocusTextPrimary,
-                            unfocusedTextColor = FocusTextPrimary,
+                            focusedTextColor = textPrimary,
+                            unfocusedTextColor = textPrimary,
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
-                            focusedBorderColor = FocusPurplePrimary,
-                            unfocusedBorderColor = FocusPurplePrimary.copy(alpha = 0.5f),
-                            focusedLabelColor = FocusPurplePrimary,
-                            unfocusedLabelColor = FocusPurplePrimary.copy(alpha = 0.7f)
+                            focusedBorderColor = purplePrimary,
+                            unfocusedBorderColor = purplePrimary.copy(alpha = 0.5f),
+                            focusedLabelColor = purplePrimary,
+                            unfocusedLabelColor = purplePrimary.copy(alpha = 0.7f)
                         )
                     )
 
@@ -1754,13 +1774,13 @@ private fun CustomFocusDurationDialog(
                                 inputText = (cur + 5).coerceAtMost(180).toString()
                             },
                         shape = RoundedCornerShape(14.dp),
-                        color = FocusPurpleSoftBg
+                        color = purpleSoft
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "+5",
                                 fontWeight = FontWeight.Bold,
-                                color = FocusPurplePrimary,
+                                color = purplePrimary,
                                 fontSize = 14.sp
                             )
                         }
@@ -1778,7 +1798,7 @@ private fun CustomFocusDurationDialog(
                                 .weight(1f)
                                 .height(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) FocusPurplePrimary else FocusPurpleSoftBg)
+                                .background(if (active) purplePrimary else purpleSoft)
                                 .clickable { inputText = mins.toString() },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1786,7 +1806,7 @@ private fun CustomFocusDurationDialog(
                                 text = "${mins}m",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (active) Color.White else FocusPurplePrimary
+                                color = if (active) Color.White else purplePrimary
                             )
                         }
                     }
@@ -1807,7 +1827,7 @@ private fun CustomFocusDurationDialog(
                 enabled = isValid,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FocusPurplePrimary,
+                    containerColor = purplePrimary,
                     contentColor = Color.White
                 )
             ) {
@@ -1816,7 +1836,7 @@ private fun CustomFocusDurationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = FocusTextSecondary)
+                Text("Cancel", color = textSecondary)
             }
         }
     )

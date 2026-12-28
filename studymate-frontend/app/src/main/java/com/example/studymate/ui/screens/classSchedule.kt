@@ -1,5 +1,9 @@
 package com.example.studymate.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
+import com.example.studymate.ui.screens.parseTaskDueDate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,8 +28,10 @@ import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CenterFocusStrong
@@ -36,19 +42,24 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,12 +67,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.ClassApiClient
+import com.example.studymate.data.ClassDto
+import com.example.studymate.data.ClassReminderScheduler
+import com.example.studymate.data.SubjectApiClient
+import com.example.studymate.data.SubjectDto
+import com.example.studymate.data.TaskApiClient
+import com.example.studymate.data.TaskDto
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 private val ScheduleV2PurplePrimary = Color(0xFF7D00F5)
 private val ScheduleV2PurpleDark = Color(0xFF5D00C4)
@@ -85,20 +110,16 @@ private enum class ScheduleV2Kind(val badge: String) {
     TASK("TASK")
 }
 
-private enum class ScheduleV2Repeat(val label: String) {
-    ONCE("Once"),
-    DAILY("Daily"),
-    WEEKLY("Weekly")
-}
-
 private data class ScheduleV2Day(
     val shortName: String,
     val dayNumber: Int,
-    val fullDate: String
+    val fullDate: String,
+    val date: LocalDate
 )
 
 private data class ScheduleV2Entry(
-    val id: Int,
+    val id: String,
+    val classId: String?,
     val timeSlot: String,
     val kind: ScheduleV2Kind,
     val title: String,
@@ -107,9 +128,10 @@ private data class ScheduleV2Entry(
 
 @Composable
 fun ClassScheduleScreen(
+    authToken: String = "",
     onHomeClick: () -> Unit = {},
     onTimelineClick: () -> Unit = {},
-    onProgressClick: () -> Unit = {},
+    onCommunityClick: () -> Unit = {},
     onSaveClass: (
         subject: String,
         startTime: String,
@@ -119,106 +141,182 @@ fun ClassScheduleScreen(
         reminder: String
     ) -> Unit = { _, _, _, _, _, _ -> }
 ) {
-    val daysOfWeek = remember {
-        listOf(
-            ScheduleV2Day("Mon", 23, "Monday, 23 Nov"),
-            ScheduleV2Day("Tue", 24, "Tuesday, 24 Nov"),
-            ScheduleV2Day("Wed", 25, "Wednesday, 25 Nov"),
-            ScheduleV2Day("Thu", 26, "Thursday, 26 Nov"),
-            ScheduleV2Day("Fri", 27, "Friday, 27 Nov"),
-            ScheduleV2Day("Sat", 28, "Saturday, 28 Nov"),
-            ScheduleV2Day("Sun", 29, "Sunday, 29 Nov")
-        )
+    BackHandler {
+        onHomeClick()
     }
 
-    var selectedDayIdx by remember { mutableIntStateOf(2) }
-    var isWeekMode by remember { mutableStateOf(false) }
-    var isFormVisible by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    var referenceDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val entries = remember {
-        mutableStateListOf(
-            ScheduleV2Entry(
-                id = 1,
-                timeSlot = "09:00",
-                kind = ScheduleV2Kind.CLASS,
-                title = "Data Structures",
-                subtitle = "09:00–10:30 · Room B204 · Mon, Wed"
-            ),
-            ScheduleV2Entry(
-                id = 2,
-                timeSlot = "11:00",
-                kind = ScheduleV2Kind.CLASS,
-                title = "Linear Algebra",
-                subtitle = "11:00–12:00 · Room A102 · Wed, Fri"
-            ),
-            ScheduleV2Entry(
-                id = 3,
-                timeSlot = "14:00",
-                kind = ScheduleV2Kind.TASK,
-                title = "Submit problem set",
-                subtitle = "Due 14:00 · Linear Algebra"
-            )
-        )
-    }
+    var fetchedClasses by remember { mutableStateOf<List<ClassDto>>(emptyList()) }
+    var fetchedSubjects by remember { mutableStateOf<List<SubjectDto>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
 
-    val subjects = remember {
-        listOf("Calculus", "Data Structures", "Linear Algebra", "Operating Systems")
-    }
-    val times = remember {
-        listOf("08:00", "09:00", "10:00", "10:30", "11:00", "12:30", "13:30", "14:00")
-    }
-    val reminders = remember {
-        listOf("5 min before", "10 min before", "15 min before", "30 min before")
-    }
-    val dayChipLabels = remember { listOf("M", "T", "W", "T", "F", "S", "S") }
-
-    var subject by remember { mutableStateOf("Calculus") }
-    var startTime by remember { mutableStateOf("10:00") }
-    var endTime by remember { mutableStateOf("11:00") }
-    var repeatMode by remember { mutableStateOf(ScheduleV2Repeat.WEEKLY) }
-    val selectedDayChips = remember { mutableStateListOf(0, 2) } // M & W
-    var reminder by remember { mutableStateOf("10 min before") }
-
-    val classCount = entries.count { it.kind == ScheduleV2Kind.CLASS }
-    val taskCount = entries.count { it.kind == ScheduleV2Kind.TASK }
-    val activeDay = daysOfWeek[selectedDayIdx]
-
-    val hasConflict = startTime == "10:00" && endTime == "11:00" && selectedDayChips.contains(2)
-
-    val repeatSummaryText = remember(repeatMode, selectedDayChips.toList(), activeDay.fullDate) {
-        when (repeatMode) {
-            ScheduleV2Repeat.ONCE -> "Once on ${activeDay.fullDate} 2026"
-            ScheduleV2Repeat.DAILY -> "Every day · From 25 Nov 2026"
-            ScheduleV2Repeat.WEEKLY -> {
-                val names = selectedDayChips.sorted().mapNotNull { idx ->
-                    when (idx) {
-                        0 -> "Mon"
-                        1 -> "Tue"
-                        2 -> "Wed"
-                        3 -> "Thu"
-                        4 -> "Fri"
-                        5 -> "Sat"
-                        6 -> "Sun"
-                        else -> null
-                    }
-                }
-                val joined = if (names.isEmpty()) "No days" else "Every ${names.joinToString(" & ")}"
-                "$joined · From 25 Nov 2026"
-            }
+    fun refreshData() {
+        if (authToken.isBlank()) return
+        scope.launch {
+            isLoading = true
+            ClassApiClient.listClasses(authToken).onSuccess { fetchedClasses = it }
+            SubjectApiClient.listSubjects(authToken).onSuccess { fetchedSubjects = it }
+            isLoading = false
         }
     }
 
+    LaunchedEffect(authToken) {
+        refreshData()
+    }
+
+    val startOfWeek = remember(referenceDate) { referenceDate.with(DayOfWeek.MONDAY) }
+    val daysOfWeek = remember(startOfWeek) {
+        (0..6).map { dayOffset ->
+            val d = startOfWeek.plusDays(dayOffset.toLong())
+            val shortName = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(3)
+            val fullDateLabel = d.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))
+            ScheduleV2Day(shortName = shortName, dayNumber = d.dayOfMonth, fullDate = fullDateLabel, date = d)
+        }
+    }
+
+    val monthLabel = remember(referenceDate) {
+        referenceDate.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    }
+
+    var selectedDayIdx by remember(referenceDate) {
+        val today = LocalDate.now()
+        val idx = daysOfWeek.indexOfFirst { it.date == today }
+        mutableIntStateOf(if (idx >= 0) idx else 0)
+    }
+
+    var isFormVisible by remember { mutableStateOf(false) }
+
+    val activeDay = daysOfWeek.getOrElse(selectedDayIdx) { daysOfWeek.first() }
+    val activeDayOfWeekInt = activeDay.date.dayOfWeek.value // 1 = Mon, 7 = Sun
+
+    val currentDayClasses = remember(fetchedClasses, activeDayOfWeekInt) {
+        fetchedClasses.filter { activeDayOfWeekInt in it.daysOfWeek }
+    }
+
+    val entries = remember(currentDayClasses) {
+        currentDayClasses.map { classDto ->
+            ScheduleV2Entry(
+                id = "class_${classDto.classId}",
+                classId = classDto.classId,
+                timeSlot = classDto.time,
+                kind = ScheduleV2Kind.CLASS,
+                title = classDto.className.ifBlank { classDto.subjectName },
+                subtitle = "${classDto.time} · ${classDto.subjectName}"
+            )
+        }.sortedBy { it.timeSlot }
+    }
+
+    val context = LocalContext.current
+
+    val dayChipLabels = remember { listOf("M", "T", "W", "T", "F", "S", "S") }
+    val selectedDayChips = remember(selectedDayIdx) { mutableStateListOf(selectedDayIdx) }
+    val reminders = remember { listOf("5 min before", "10 min before", "15 min before", "30 min before") }
+
+    val subjectsOptions = remember(fetchedSubjects) {
+        if (fetchedSubjects.isNotEmpty()) fetchedSubjects.map { it.name }
+        else listOf("Mathematics", "Biology", "History")
+    }
+
+    var classNameInput by remember { mutableStateOf("") }
+    var subject by remember(subjectsOptions) { mutableStateOf(subjectsOptions.first()) }
+    var startTime by remember { mutableStateOf("10:00") }
+    var endTime by remember { mutableStateOf("11:00") }
+    var reminder by remember { mutableStateOf("10 min before") }
+
+    val startTimePickerDialog = remember(context, startTime) {
+        val parts = startTime.split(":")
+        val h = parts.getOrNull(0)?.toIntOrNull() ?: 10
+        val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                startTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+            },
+            h,
+            m,
+            true
+        )
+    }
+
+    val endTimePickerDialog = remember(context, endTime) {
+        val parts = endTime.split(":")
+        val h = parts.getOrNull(0)?.toIntOrNull() ?: 11
+        val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                endTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+            },
+            h,
+            m,
+            true
+        )
+    }
+
+    var selectedFormDate by remember { mutableStateOf(LocalDate.now()) }
+
+    val datePickerDialog = remember(context, selectedFormDate) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val picked = LocalDate.of(year, month + 1, dayOfMonth)
+                selectedFormDate = picked
+                val dayOfWeekIdx = picked.dayOfWeek.value - 1
+                selectedDayChips.clear()
+                selectedDayChips.add(dayOfWeekIdx)
+            },
+            selectedFormDate.year,
+            selectedFormDate.monthValue - 1,
+            selectedFormDate.dayOfMonth
+        )
+    }
+
+    val formDateLabel = remember(selectedFormDate) {
+        selectedFormDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy"))
+    }
+
+    val classCount = entries.count { it.kind == ScheduleV2Kind.CLASS }
+    val taskCount = entries.count { it.kind == ScheduleV2Kind.TASK }
+
+    val repeatSummaryText = remember(selectedDayChips.toList(), activeDay.fullDate) {
+        val names = selectedDayChips.sorted().mapNotNull { idx ->
+            when (idx) {
+                0 -> "Mon"
+                1 -> "Tue"
+                2 -> "Wed"
+                3 -> "Thu"
+                4 -> "Fri"
+                5 -> "Sat"
+                6 -> "Sun"
+                else -> null
+            }
+        }
+        val joined = if (names.isEmpty()) "No days selected" else "Every ${names.joinToString(" & ")}"
+        "$joined · Weekly schedule"
+    }
+
     val isDark = isSystemInDarkTheme()
-    val scheduleBgTop = if (isDark) Color(0xFF121018) else ScheduleV2BgTop
-    val scheduleBgBottom = if (isDark) Color(0xFF1E1A26) else ScheduleV2BgBottom
+    val scheduleBgTop = MaterialTheme.colorScheme.background
+    val scheduleBgBottom = MaterialTheme.colorScheme.background
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardWhite = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val purpleSoft = MaterialTheme.colorScheme.surfaceVariant
+    val purpleCard = MaterialTheme.colorScheme.surfaceVariant
+    val purplePrimary = MaterialTheme.colorScheme.primary
+    val amberCard = if (isDark) Color(0xFF382A1A) else ScheduleV2AmberCard
 
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            ScheduleV2BottomBar(
+            HomeBottomBar(
+                selectedTabIndex = 1,
                 onHomeClick = onHomeClick,
                 onTimelineClick = onTimelineClick,
-                onProgressClick = onProgressClick
+                onCommunityClick = onCommunityClick
             )
         }
     ) { innerPadding ->
@@ -255,18 +353,18 @@ fun ClassScheduleScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.4.sp,
-                                color = ScheduleV2TextSecondary
+                                color = textSecondary
                             )
                             Text(
                                 text = "Class schedule",
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = ScheduleV2TextPrimary
+                                color = textPrimary
                             )
                         }
 
                         Button(
-                            onClick = { isFormVisible = true },
+                            onClick = { isFormVisible = !isFormVisible },
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ScheduleV2PurplePrimary,
@@ -281,7 +379,7 @@ fun ClassScheduleScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Add class",
+                                text = if (isFormVisible) "Close form" else "Add class",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -301,59 +399,33 @@ fun ClassScheduleScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "November 2026",
+                                text = monthLabel,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = ScheduleV2TextPrimary
+                                color = textPrimary
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ChevronLeft,
-                                contentDescription = "Previous",
-                                tint = ScheduleV2PurplePrimary,
+                                contentDescription = "Previous week",
+                                tint = purplePrimary,
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
                                     .clickable {
-                                        if (selectedDayIdx > 0) selectedDayIdx -= 1
+                                        referenceDate = referenceDate.minusWeeks(1)
                                     }
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Next",
-                                tint = ScheduleV2PurplePrimary,
+                                contentDescription = "Next week",
+                                tint = purplePrimary,
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
                                     .clickable {
-                                        if (selectedDayIdx < daysOfWeek.lastIndex) selectedDayIdx += 1
+                                        referenceDate = referenceDate.plusWeeks(1)
                                     }
                             )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(ScheduleV2PurpleSoft)
-                                .padding(3.dp)
-                        ) {
-                            listOf(false to "Day", true to "Week").forEach { (weekFlag, label) ->
-                                val active = isWeekMode == weekFlag
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(11.dp))
-                                        .background(if (active) ScheduleV2CardWhite else Color.Transparent)
-                                        .clickable { isWeekMode = weekFlag }
-                                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (active) ScheduleV2PurplePrimary else ScheduleV2TextSecondary
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -374,7 +446,7 @@ fun ClassScheduleScreen(
                                         if (isSelected) {
                                             Brush.verticalGradient(
                                                 colors = listOf(
-                                                    ScheduleV2PurplePrimary,
+                                                    purplePrimary,
                                                     ScheduleV2PurpleDark
                                                 )
                                             )
@@ -392,13 +464,13 @@ fun ClassScheduleScreen(
                                 Text(
                                     text = day.shortName,
                                     fontSize = 11.sp,
-                                    color = if (isSelected) Color.White.copy(alpha = 0.9f) else ScheduleV2TextSecondary
+                                    color = if (isSelected) Color.White.copy(alpha = 0.9f) else textSecondary
                                 )
                                 Text(
                                     text = day.dayNumber.toString(),
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White else ScheduleV2TextPrimary
+                                    color = if (isSelected) Color.White else textPrimary
                                 )
                             }
                         }
@@ -415,18 +487,22 @@ fun ClassScheduleScreen(
                         Text(
                             text = activeDay.fullDate,
                             fontSize = 13.sp,
-                            color = ScheduleV2TextSecondary
+                            color = textSecondary
                         )
                         Text(
-                            text = "$classCount classes · $taskCount task",
+                            text = when (classCount) {
+                                0 -> "0 classes"
+                                1 -> "1 class"
+                                else -> "$classCount classes"
+                            },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = ScheduleV2TextSecondary
+                            color = textSecondary
                         )
                     }
                 }
 
-                // Your timeline header + Class / Task dots
+                // Your timeline header
                 item {
                     Row(
                         modifier = Modifier
@@ -436,66 +512,71 @@ fun ClassScheduleScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Your timeline",
+                            text = "Class timeline",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = ScheduleV2TextPrimary
+                            color = textPrimary
                         )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(ScheduleV2PurpleDot)
-                                )
-                                Text(
-                                    text = "Class",
-                                    fontSize = 12.sp,
-                                    color = ScheduleV2TextSecondary
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(ScheduleV2AmberCard)
-                                )
-                                Text(
-                                    text = "Task",
-                                    fontSize = 12.sp,
-                                    color = ScheduleV2TextSecondary
-                                )
-                            }
-                        }
                     }
                 }
 
                 // Timeline entries
-                items(
-                    count = entries.size,
-                    key = { index -> entries[index].id }
-                ) { index ->
-                    val item = entries[index]
-                    ScheduleV2EntryCard(
-                        item = item,
-                        onEdit = {
-                            isFormVisible = true
-                            subject = item.title
-                        },
-                        onDelete = { entries.removeAt(index) }
-                    )
+                if (entries.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            color = ScheduleV2CardWhite,
+                            border = BorderStroke(1.dp, ScheduleV2CardBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "No classes scheduled for this day",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ScheduleV2TextPrimary
+                                )
+                                Text(
+                                    text = "Tap + Add class above to schedule a new class.",
+                                    fontSize = 13.sp,
+                                    color = ScheduleV2TextSecondary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(
+                        count = entries.size,
+                        key = { index -> entries[index].id }
+                    ) { index ->
+                        val item = entries[index]
+                        ScheduleV2EntryCard(
+                            item = item,
+                            onEdit = {
+                                isFormVisible = true
+                                subject = item.title
+                            },
+                            onDelete = {
+                                if (item.classId != null && authToken.isNotBlank()) {
+                                    scope.launch {
+                                        ClassReminderScheduler.cancelClassReminder(context, item.classId)
+                                        ClassApiClient.deleteClass(authToken, item.classId).onSuccess {
+                                            refreshData()
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
 
                 // Add a class form card
@@ -506,8 +587,8 @@ fun ClassScheduleScreen(
                                 .fillMaxWidth()
                                 .padding(top = 6.dp),
                             shape = RoundedCornerShape(26.dp),
-                            color = ScheduleV2CardWhite,
-                            border = BorderStroke(1.dp, ScheduleV2CardBorder)
+                            color = cardWhite,
+                            border = BorderStroke(1.dp, cardBorder)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -525,19 +606,19 @@ fun ClassScheduleScreen(
                                             text = "Add a class",
                                             fontSize = 20.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = ScheduleV2TextPrimary
+                                            color = textPrimary
                                         )
                                         Text(
                                             text = "Plan once. Stay on track every week.",
                                             fontSize = 13.sp,
-                                            color = ScheduleV2TextSecondary
+                                            color = textSecondary
                                         )
                                     }
                                     Text(
                                         text = "Cancel",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = ScheduleV2PurplePrimary,
+                                        color = purplePrimary,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable { isFormVisible = false }
@@ -547,15 +628,54 @@ fun ClassScheduleScreen(
 
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
+                                        text = "Class name",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = textPrimary
+                                    )
+                                    OutlinedTextField(
+                                        value = classNameInput,
+                                        onValueChange = { classNameInput = it },
+                                        placeholder = { Text("e.g. Biology lecture", color = textSecondary) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = textPrimary,
+                                            unfocusedTextColor = textPrimary,
+                                            focusedContainerColor = Color.Transparent,
+                                            unfocusedContainerColor = Color.Transparent,
+                                            focusedBorderColor = purplePrimary,
+                                            unfocusedBorderColor = cardBorder
+                                        )
+                                    )
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
                                         text = "Subject",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = ScheduleV2TextPrimary
+                                        color = textPrimary
                                     )
                                     ScheduleV2SelectField(
                                         value = subject,
-                                        options = subjects,
+                                        options = subjectsOptions,
                                         onSelect = { subject = it }
+                                    )
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "Start date",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = textPrimary
+                                    )
+                                    ScheduleV2PickerField(
+                                        value = formDateLabel,
+                                        icon = Icons.Outlined.DateRange,
+                                        onClick = { datePickerDialog.show() }
                                     )
                                 }
 
@@ -571,12 +691,12 @@ fun ClassScheduleScreen(
                                             text = "Start time",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = ScheduleV2TextPrimary
+                                            color = textPrimary
                                         )
-                                        ScheduleV2SelectField(
+                                        ScheduleV2PickerField(
                                             value = startTime,
-                                            options = times,
-                                            onSelect = { startTime = it }
+                                            icon = Icons.Outlined.Schedule,
+                                            onClick = { startTimePickerDialog.show() }
                                         )
                                     }
 
@@ -588,57 +708,23 @@ fun ClassScheduleScreen(
                                             text = "End time",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = ScheduleV2TextPrimary
+                                            color = textPrimary
                                         )
-                                        ScheduleV2SelectField(
+                                        ScheduleV2PickerField(
                                             value = endTime,
-                                            options = times,
-                                            onSelect = { endTime = it }
+                                            icon = Icons.Outlined.Schedule,
+                                            onClick = { endTimePickerDialog.show() }
                                         )
                                     }
                                 }
 
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
-                                        text = "Repeats",
+                                        text = "Repeats (Weekly)",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = ScheduleV2TextPrimary
+                                        color = textPrimary
                                     )
-
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(ScheduleV2PurpleSoft)
-                                            .padding(3.dp)
-                                    ) {
-                                        ScheduleV2Repeat.entries.forEach { mode ->
-                                            val active = repeatMode == mode
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(11.dp))
-                                                    .background(
-                                                        if (active) ScheduleV2CardWhite else Color.Transparent
-                                                    )
-                                                    .clickable { repeatMode = mode }
-                                                    .padding(vertical = 8.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = mode.label,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (active) {
-                                                        ScheduleV2PurplePrimary
-                                                    } else {
-                                                        ScheduleV2TextSecondary
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -653,9 +739,9 @@ fun ClassScheduleScreen(
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .background(
                                                         if (checked) {
-                                                            ScheduleV2PurplePrimary
+                                                            purplePrimary
                                                         } else {
-                                                            ScheduleV2PurpleSoft.copy(alpha = 0.65f)
+                                                            purpleSoft
                                                         }
                                                     )
                                                     .clickable {
@@ -674,7 +760,7 @@ fun ClassScheduleScreen(
                                                     color = if (checked) {
                                                         Color.White
                                                     } else {
-                                                        ScheduleV2TextSecondary
+                                                        textSecondary
                                                     }
                                                 )
                                             }
@@ -684,7 +770,7 @@ fun ClassScheduleScreen(
                                     Text(
                                         text = repeatSummaryText,
                                         fontSize = 12.sp,
-                                        color = ScheduleV2TextSecondary
+                                        color = textSecondary
                                     )
                                 }
 
@@ -694,94 +780,58 @@ fun ClassScheduleScreen(
                                     onSelect = { reminder = it }
                                 )
 
-                                if (hasConflict) {
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(18.dp),
-                                        color = ScheduleV2AmberCard,
-                                        border = BorderStroke(1.dp, ScheduleV2AmberAccent.copy(alpha = 0.25f))
-                                    ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(14.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ErrorOutline,
-                                                    contentDescription = null,
-                                                    tint = ScheduleV2AmberAccent,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    text = "Schedule conflict",
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = ScheduleV2AmberAccent
-                                                )
-                                            }
-                                            Text(
-                                                text = "Overlaps Data Structures by 30 min.",
-                                                fontSize = 12.sp,
-                                                color = ScheduleV2TextSecondary
-                                            )
-                                            Text(
-                                                text = "Wed, 25 Nov · 10:00–10:30",
-                                                fontSize = 12.sp,
-                                                color = ScheduleV2TextSecondary
-                                            )
-                                            Text(
-                                                text = "Next available: 12:30–13:30",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = ScheduleV2AmberAccent,
-                                                modifier = Modifier
-                                                    .padding(top = 2.dp)
-                                                    .clickable {
-                                                        startTime = "12:30"
-                                                        endTime = "13:30"
-                                                    }
-                                            )
-                                        }
-                                    }
-                                }
-
                                 Button(
                                     onClick = {
-                                        if (!hasConflict) {
-                                            entries.add(
-                                                ScheduleV2Entry(
-                                                    id = (entries.maxOfOrNull { it.id } ?: 0) + 1,
-                                                    timeSlot = startTime,
-                                                    kind = ScheduleV2Kind.CLASS,
-                                                    title = subject,
-                                                    subtitle = "$startTime–$endTime · $reminder"
-                                                )
-                                            )
-                                            onSaveClass(
-                                                subject,
-                                                startTime,
-                                                endTime,
-                                                repeatMode.label,
-                                                selectedDayChips.sorted(),
-                                                reminder
-                                            )
+                                        if (authToken.isNotBlank()) {
+                                            val targetSubject = fetchedSubjects.find { it.name == subject }
+                                            val targetSubjectId = targetSubject?.subjectId.orEmpty()
+                                            val classNameToUse = classNameInput.trim().ifBlank { subject.ifBlank { targetSubject?.name.orEmpty() } }
+                                            val daysInts = selectedDayChips.map { it + 1 }.sorted()
+
+                                            if (targetSubjectId.isNotBlank()) {
+                                                scope.launch {
+                                                    ClassApiClient.createClass(
+                                                        token = authToken,
+                                                        subjectId = targetSubjectId,
+                                                        className = classNameToUse,
+                                                        time = "$startTime–$endTime",
+                                                        daysOfWeek = daysInts,
+                                                        repeatWeekly = true
+                                                    ).onSuccess { createdClass ->
+                                                        ClassReminderScheduler.scheduleClassReminder(
+                                                            context = context,
+                                                            classId = createdClass.classId,
+                                                            className = classNameToUse,
+                                                            subjectName = subject,
+                                                            timeStr = "$startTime–$endTime",
+                                                            daysOfWeek = daysInts,
+                                                            reminderStr = reminder
+                                                        )
+                                                        refreshData()
+                                                        isFormVisible = false
+                                                        classNameInput = ""
+                                                        selectedDayChips.clear()
+                                                        selectedDayChips.add(selectedDayIdx)
+                                                        onSaveClass(
+                                                            classNameToUse,
+                                                            startTime,
+                                                            endTime,
+                                                            "Weekly",
+                                                            daysInts,
+                                                            reminder
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     },
-                                    enabled = !hasConflict,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
                                     shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ScheduleV2PurplePrimary,
-                                        contentColor = Color.White,
-                                        disabledContainerColor = ScheduleV2DisabledBtnBg,
-                                        disabledContentColor = ScheduleV2DisabledBtnText
+                                        containerColor = purplePrimary,
+                                        contentColor = Color.White
                                     )
                                 ) {
                                     Text(
@@ -790,23 +840,54 @@ fun ClassScheduleScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-
-                                Text(
-                                    text = if (hasConflict) {
-                                        "Change the time to resolve this conflict."
-                                    } else {
-                                        "Ready to add to your weekly schedule."
-                                    },
-                                    fontSize = 12.sp,
-                                    color = ScheduleV2TextSecondary,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Center
-                                )
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleV2PickerField(
+    value: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    val cardBg = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val purplePrimary = MaterialTheme.colorScheme.primary
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(14.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, cardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = value,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = textPrimary
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = purplePrimary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -818,9 +899,12 @@ private fun ScheduleV2EntryCard(
     onDelete: () -> Unit
 ) {
     val isClass = item.kind == ScheduleV2Kind.CLASS
-    val containerColor = if (isClass) ScheduleV2PurpleCard else ScheduleV2AmberCard
-    val accentColor = if (isClass) ScheduleV2PurplePrimary else ScheduleV2AmberAccent
+    val isDark = isSystemInDarkTheme()
+    val containerColor = if (isClass) MaterialTheme.colorScheme.surfaceVariant else if (isDark) Color(0xFF382A1A) else ScheduleV2AmberCard
+    val accentColor = if (isClass) MaterialTheme.colorScheme.primary else ScheduleV2AmberAccent
     val icon = if (isClass) Icons.AutoMirrored.Outlined.MenuBook else Icons.Outlined.Description
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -831,7 +915,7 @@ private fun ScheduleV2EntryCard(
             text = item.timeSlot,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = ScheduleV2TextSecondary,
+            color = textSecondary,
             modifier = Modifier
                 .width(44.dp)
                 .padding(top = 18.dp)
@@ -884,7 +968,7 @@ private fun ScheduleV2EntryCard(
                         text = item.title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ScheduleV2TextPrimary,
+                        color = textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -892,7 +976,7 @@ private fun ScheduleV2EntryCard(
                     Text(
                         text = item.subtitle,
                         fontSize = 12.sp,
-                        color = ScheduleV2TextSecondary,
+                        color = textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -900,13 +984,6 @@ private fun ScheduleV2EntryCard(
 
                 if (isClass) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Edit",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ScheduleV2PurplePrimary,
-                            modifier = Modifier.clickable(onClick = onEdit)
-                        )
                         Text(
                             text = "Delete",
                             fontSize = 12.sp,
@@ -928,6 +1005,10 @@ private fun ScheduleV2SelectField(
     onSelect: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val cardBg = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outline
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
@@ -936,8 +1017,8 @@ private fun ScheduleV2SelectField(
                 .clip(RoundedCornerShape(14.dp))
                 .clickable { expanded = true },
             shape = RoundedCornerShape(14.dp),
-            color = ScheduleV2CardWhite,
-            border = BorderStroke(1.dp, ScheduleV2CardBorder)
+            color = cardBg,
+            border = BorderStroke(1.dp, cardBorder)
         ) {
             Row(
                 modifier = Modifier
@@ -949,12 +1030,12 @@ private fun ScheduleV2SelectField(
                 Text(
                     text = value,
                     fontSize = 14.sp,
-                    color = ScheduleV2TextPrimary
+                    color = textPrimary
                 )
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = ScheduleV2TextSecondary,
+                    tint = textSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -963,11 +1044,11 @@ private fun ScheduleV2SelectField(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(ScheduleV2CardWhite)
+            modifier = Modifier.background(cardBg)
         ) {
             options.forEach { opt ->
                 DropdownMenuItem(
-                    text = { Text(text = opt, color = ScheduleV2TextPrimary) },
+                    text = { Text(text = opt, color = textPrimary) },
                     onClick = {
                         onSelect(opt)
                         expanded = false
@@ -985,6 +1066,10 @@ private fun ScheduleV2ReminderField(
     onSelect: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val containerColor = MaterialTheme.colorScheme.surfaceVariant
+    val cardBg = MaterialTheme.colorScheme.surface
+    val textPrimary = MaterialTheme.colorScheme.onBackground
+    val purplePrimary = MaterialTheme.colorScheme.primary
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
@@ -993,7 +1078,7 @@ private fun ScheduleV2ReminderField(
                 .clip(RoundedCornerShape(16.dp))
                 .clickable { expanded = true },
             shape = RoundedCornerShape(16.dp),
-            color = ScheduleV2PurpleCard.copy(alpha = 0.75f)
+            color = containerColor
         ) {
             Row(
                 modifier = Modifier
@@ -1009,14 +1094,14 @@ private fun ScheduleV2ReminderField(
                     Icon(
                         imageVector = Icons.Rounded.CenterFocusStrong,
                         contentDescription = null,
-                        tint = ScheduleV2PurplePrimary,
+                        tint = purplePrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Remind me",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = ScheduleV2TextPrimary
+                        color = textPrimary
                     )
                 }
 
@@ -1028,12 +1113,12 @@ private fun ScheduleV2ReminderField(
                         text = value,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = ScheduleV2PurplePrimary
+                        color = purplePrimary
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = ScheduleV2PurplePrimary,
+                        tint = purplePrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -1043,11 +1128,11 @@ private fun ScheduleV2ReminderField(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(ScheduleV2CardWhite)
+            modifier = Modifier.background(cardBg)
         ) {
             options.forEach { opt ->
                 DropdownMenuItem(
-                    text = { Text(text = opt, color = ScheduleV2TextPrimary) },
+                    text = { Text(text = opt, color = textPrimary) },
                     onClick = {
                         onSelect(opt)
                         expanded = false
@@ -1058,80 +1143,7 @@ private fun ScheduleV2ReminderField(
     }
 }
 
-@Composable
-private fun ScheduleV2BottomBar(
-    onHomeClick: () -> Unit,
-    onTimelineClick: () -> Unit,
-    onProgressClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = ScheduleV2CardWhite,
-        border = BorderStroke(1.dp, ScheduleV2CardBorder)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ScheduleV2NavTab(
-                label = "Home",
-                selected = false,
-                selectedIcon = Icons.Rounded.Home,
-                unselectedIcon = Icons.Outlined.Home,
-                onClick = onHomeClick
-            )
-            ScheduleV2NavTab(
-                label = "Timeline",
-                selected = true,
-                selectedIcon = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                unselectedIcon = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                onClick = onTimelineClick
-            )
-            ScheduleV2NavTab(
-                label = "Progress",
-                selected = false,
-                selectedIcon = Icons.Rounded.BarChart,
-                unselectedIcon = Icons.Outlined.BarChart,
-                onClick = onProgressClick
-            )
-        }
-    }
-}
 
-@Composable
-private fun ScheduleV2NavTab(
-    label: String,
-    selected: Boolean,
-    selectedIcon: ImageVector,
-    unselectedIcon: ImageVector,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) ScheduleV2PurpleSoft else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(
-            imageVector = if (selected) selectedIcon else unselectedIcon,
-            contentDescription = label,
-            tint = if (selected) ScheduleV2PurplePrimary else ScheduleV2TextSecondary,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) ScheduleV2PurplePrimary else ScheduleV2TextSecondary
-        )
-    }
-}
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 1520)
 @Composable

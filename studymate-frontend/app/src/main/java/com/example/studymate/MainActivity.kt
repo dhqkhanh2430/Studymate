@@ -47,6 +47,7 @@ import com.example.studymate.ui.screens.FocusModeScreen
 import com.example.studymate.ui.screens.GroupDetailDialog
 import com.example.studymate.ui.screens.GroupDetailScreen
 import com.example.studymate.ui.screens.GroupsScreen
+import com.example.studymate.ui.screens.ClassScheduleScreen
 import com.example.studymate.ui.screens.HomeScreen
 import com.example.studymate.ui.screens.NewStudyPostScreen
 import com.example.studymate.ui.screens.ReminderSettingsScreen
@@ -70,6 +71,7 @@ private enum class AppRoute {
     TIMELINE,
     CREATE_TASK,
     CREATE_CLASS,
+    CLASS_SCHEDULE,
     CREATE_SUBJECT,
     GROUPS,
     GROUP_DETAIL,
@@ -234,6 +236,7 @@ private fun StudyMateAuthFlow(
                 onNavigateToTimeline = { route = AppRoute.TIMELINE },
                 onNavigateToCreateTask = { route = AppRoute.CREATE_TASK },
                 onNavigateToCreateClass = { route = AppRoute.CREATE_CLASS },
+                onNavigateToClassSchedule = { route = AppRoute.CLASS_SCHEDULE },
                 onNavigateToCreateGroup = { route = AppRoute.GROUPS },
                 onNavigateToCreateSubject = { route = AppRoute.CREATE_SUBJECT },
                 onNavigateToAssistant = { route = AppRoute.ASSISTANT },
@@ -422,10 +425,11 @@ private fun StudyMateAuthFlow(
         }
 
         AppRoute.CREATE_CLASS -> {
-            val classManager = remember(savedSession?.token) {
+            val classManager = remember(savedSession?.token, context) {
                 ClassManager(
                     scope = scope,
-                    getAuthToken = { savedSession?.token.orEmpty() }
+                    getAuthToken = { savedSession?.token.orEmpty() },
+                    context = context
                 )
             }
 
@@ -456,9 +460,18 @@ private fun StudyMateAuthFlow(
                 onBackClick = { route = AppRoute.DASHBOARD },
                 onCreateClassClick = {
                     classManager.createClass {
-                        route = AppRoute.DASHBOARD
+                        route = AppRoute.CLASS_SCHEDULE
                     }
                 }
+            )
+        }
+
+        AppRoute.CLASS_SCHEDULE -> {
+            ClassScheduleScreen(
+                authToken = savedSession?.token.orEmpty(),
+                onHomeClick = { route = AppRoute.DASHBOARD },
+                onTimelineClick = { route = AppRoute.TIMELINE },
+                onCommunityClick = { route = AppRoute.COMMUNITY }
             )
         }
 

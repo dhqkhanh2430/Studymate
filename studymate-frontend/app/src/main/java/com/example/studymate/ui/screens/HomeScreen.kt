@@ -54,6 +54,7 @@ fun HomeScreen(
     onNavigateToTimeline: () -> Unit = {},
     onNavigateToCreateTask: () -> Unit = {},
     onNavigateToCreateClass: () -> Unit = {},
+    onNavigateToClassSchedule: () -> Unit = {},
     onNavigateToCreateGroup: () -> Unit = {},
     onNavigateToCreateSubject: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
@@ -96,9 +97,10 @@ fun HomeScreen(
     }
 
     val quickActions = listOf(
-        QuickActionItem("Timeline", "View schedule", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
+        QuickActionItem("Class schedule", "Weekly schedule", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Create task", "Plan task", Icons.Outlined.Add, Color(0xFF5A67D8), Color(0xFFEBF4FF)),
-        QuickActionItem("Create class", "Schedule class", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
+        QuickActionItem("Create class", "Add new class", Icons.Outlined.DateRange, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
+        QuickActionItem("Timeline", "View schedule", Icons.Outlined.FormatListBulleted, Color(0xFF8B1DF6), Color(0xFFF3E8FF)),
         QuickActionItem("Groups", "Study together", Icons.Outlined.Groups, Color(0xFFD53F8C), Color(0xFFFFF5F7)),
         QuickActionItem("Create subject", "Add subject", Icons.Outlined.Book, Color(0xFFDD6B20), Color(0xFFFFFAF0)),
         QuickActionItem("Assistant", "Ask AI", Icons.Outlined.AutoAwesome, Color(0xFF6B46C1), Color(0xFFF3E8FF)),
@@ -338,6 +340,7 @@ fun HomeScreen(
                                 "Timeline" -> onNavigateToTimeline()
                                 "Create task" -> onNavigateToCreateTask()
                                 "Create class" -> onNavigateToCreateClass()
+                                "Class schedule", "Class Schedule", "Class" -> onNavigateToClassSchedule()
                                 "Groups" -> onNavigateToCreateGroup()
                                 "Create subject" -> onNavigateToCreateSubject()
                                 "Assistant" -> onNavigateToAssistant()
